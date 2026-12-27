@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>imsoniche</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<!-- ======================= shared bits (cloned by hand, not JS) ======================= -->
+<!-- The circled note mark: green metal disc, white note. Colour comes from
+     THEME.note_mark via --note-mark in styles.css/app.js. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <g id="note-mark-art">
+      <circle cx="32" cy="32" r="29" style="fill:var(--note-mark)"/>
+      <circle cx="32" cy="32" r="29" fill="url(#noteSheen)"/>
+      <circle cx="32" cy="32" r="28" fill="none" stroke="rgba(0,0,0,0.28)" stroke-width="2"/>
+      <text x="32" y="44" text-anchor="middle" font-family="Helvetica, Arial, sans-serif"
+            font-size="34" font-weight="bold" fill="#ffffff">&#9835;</text>
+    </g>
+    <radialGradient id="noteSheen" cx="0.35" cy="0.3" r="0.9">
+      <stop offset="0" stop-color="rgba(255,255,255,0.55)"/>
+      <stop offset="0.55" stop-color="rgba(255,255,255,0.05)"/>
+      <stop offset="1" stop-color="rgba(0,0,0,0.22)"/>
+    </radialGradient>
+  </defs>
+</svg>
+
+<!-- ======================= LANDING ======================= -->
+<section class="view view--landing is-active" id="view-landing">
+  <div class="landing-inner">
+    <div class="wordmark">
+      <svg class="note-mark" viewBox="0 0 64 64" aria-hidden="true"><use href="#note-mark-art"/></svg>
+      <span class="wordmark__text">imsoniche</span>
+    </div>
+
+    <p class="tagline">i want to dive deeper into&hellip;</p>
+
+    <div class="searchwrap">
+      <div class="searchbar">
+        <input class="searchbar__input" id="artist-search" type="text"
+               placeholder="your niche favorite artist..." autocomplete="off"
+               aria-label="Search for an artist" aria-expanded="false" aria-controls="picker">
+        <button class="gel-btn" id="search-go" type="button">dig</button>
+      </div>
+      <ul class="picker" id="picker" role="listbox" hidden></ul>
+    </div>
+
+    <!-- Dancer: filled silhouette, white cord + white iPod. -->
+    <svg class="dancer dancer--landing" viewBox="0 0 200 260" aria-hidden="true">
+      <g fill="#111111">
+        <circle cx="104" cy="26" r="13"/>
+        <path d="M96 38 q10 -4 18 2 l6 44 q1 10 -8 11 q-9 1 -11 -8 l-7 -38 z"/>
+        <path d="M108 44 q26 -20 40 -38 q6 -7 12 -2 q6 5 0 13 q-14 20 -38 36 q-8 5 -13 -1 q-4 -5 -1 -8z"/>
+        <path d="M98 46 q-24 4 -38 18 q-7 6 -12 3 q-5 -4 0 -11 q14 -17 42 -22 q8 -1 9 5 q1 6 -1 7z"/>
+        <path d="M100 92 q4 -6 12 -4 q7 2 6 10 l-4 62 q-1 10 -10 10 q-9 0 -9 -10 z"/>
+        <path d="M110 92 q22 10 30 30 q4 9 -4 13 q-8 4 -13 -5 q-8 -16 -20 -26 q-6 -5 -1 -10 q4 -4 8 -2z"/>
+      </g>
+      <path d="M110 22 q16 26 6 52 q-8 22 4 40" fill="none" stroke="#ffffff" stroke-width="2.4"/>
+      <rect x="114" y="112" width="13" height="19" rx="2.5" fill="#ffffff"/>
+    </svg>
+  </div>
+
+  <div class="recent">
+    <h2 class="recent__title">recent picks</h2>
+    <div class="recent__grid" id="recent-grid"></div>
+  </div>
+</section>
+
+<!-- ======================= LOADING ======================= -->
+<section class="view view--loading" id="view-loading" hidden>
+  <div class="wordmark wordmark--small">
+    <svg class="note-mark" viewBox="0 0 64 64" aria-hidden="true"><use href="#note-mark-art"/></svg>
+    <span class="wordmark__text">imsoniche</span>
+  </div>
+
+  <div class="lcd lcd--loading" id="loading-lcd">resolving artist&hellip;</div>
+
+  <!-- Loading indicator: swappable component.
+       Default ships as .loader--gear (12-spoke LCD gear, spokes fade
+       in sequence). Swap to .loader--barber for the indeterminate
+       Aqua barber-pole bar, or .loader--determinate and set the
+       --progress custom property (0..1) from JS. One class change. -->
+  <div class="loader loader--gear" id="loader" role="progressbar" aria-label="Building your playlist">
+    <div class="gear" aria-hidden="true">
+      <span style="--i:0"></span><span style="--i:1"></span><span style="--i:2"></span>
+      <span style="--i:3"></span><span style="--i:4"></span><span style="--i:5"></span>
+      <span style="--i:6"></span><span style="--i:7"></span><span style="--i:8"></span>
+      <span style="--i:9"></span><span style="--i:10"></span><span style="--i:11"></span>
+    </div>
+    <div class="loader__bar" aria-hidden="true"><div class="loader__fill"></div></div>
+  </div>
+
+  <svg class="dancer dancer--loading" viewBox="0 0 200 260" aria-hidden="true">
+    <g fill="#111111">
+      <circle cx="96" cy="24" r="13"/>
+      <path d="M88 36 q10 -4 18 2 l8 42 q2 10 -7 12 q-9 1 -12 -8 l-9 -36 z"/>
+      <path d="M100 42 q-4 -26 -18 -42 q-6 -7 -12 -3 q-6 5 -1 13 q12 18 18 36 q2 8 9 6 q6 -2 4 -10z"/>
+      <path d="M104 44 q24 2 40 14 q8 6 13 2 q5 -5 -1 -12 q-17 -15 -44 -16 q-8 0 -9 6 q0 6 1 6z"/>
+      <path d="M94 88 q22 -2 36 8 q8 6 3 13 q-5 7 -14 2 q-14 -7 -27 -9 q-8 -1 -7 -8 q1 -6 9 -6z"/>
+      <path d="M100 90 q4 34 -4 66 q-3 10 -11 8 q-9 -2 -7 -12 q6 -30 8 -56 q1 -9 8 -9 q6 0 6 3z"/>
+    </g>
+    <path d="M102 20 q-14 24 -4 48 q7 20 -2 38" fill="none" stroke="#ffffff" stroke-width="2.4"/>
+    <rect x="88" y="104" width="13" height="19" rx="2.5" fill="#ffffff"/>
+  </svg>
+
+  <p class="loading-skip">tap anywhere to skip</p>
+</section>
+
+<!-- ======================= RESULT ======================= -->
+<section class="view view--result" id="view-result" hidden>
+  <div class="hero">
+    <div class="hero__frame">
+      <iframe id="hero-embed" title="Your playlist on Spotify" width="100%" height="352"
+              frameborder="0" loading="lazy"
+              allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
+              src="about:blank"></iframe>
+    </div>
+    <p class="hero__link"><a id="hero-link" href="#" target="_blank" rel="noopener">open in spotify</a></p>
+  </div>
+
+  <div class="mosaic-wrap">
+    <div class="mosaic" id="mosaic"></div>
+    <div class="lcd lcd--result" id="result-lcd"></div>
+  </div>
+
+  <div class="result-actions">
+    <button class="metal-btn" id="play-again" type="button">play again</button>
+  </div>
+</section>
+
+<script src="config.js"></script>
+<script src="fixtures.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

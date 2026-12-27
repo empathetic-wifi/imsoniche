@@ -1,0 +1,264 @@
+// imsoniche — app logic. Vanilla JS, no build step.
+//
+// Views: landing -> loading -> result, switched by showView().
+// Data: fixtures.js in mock mode, the live API in live mode
+// (contracts in README.md).
+(function () {
+  "use strict";
+  var CFG = window.IMSONICHE_CONFIG;
+  var FIX = window.IMSONICHE_FIXTURES;
+
+  var $ = function (id) { return document.getElementById(id); };
+  var views = { landing: $("view-landing"), loading: $("view-loading"), result: $("view-result") };
+
+  // ---------------------------------------------------------------- theme
+  // Panel colours are config-driven: COLORS is the only place panel
+  // hexes live; THEME maps panels -> COLORS keys; here we publish
+  // them as CSS custom properties for styles.css to consume.
+  function applyTheme() {
+    var root = document.documentElement.style;
+    var map = {
+      "--field-landing": "landing_field",
+      "--field-loading": "loading_field",
+      "--field-result": "result_field",
+      "--field-hero": "hero_field",
+      "--field-recent": "recent_picks_field",
+      "--accent-dropdown": "dropdown_accent",
+      "--note-mark": "note_mark"
+    };
+    Object.keys(map).forEach(function (cssVar) {
+      var key = CFG.THEME[map[cssVar]];
+      if (CFG.COLORS[key]) root.setProperty(cssVar, CFG.COLORS[key]);
+    });
+  }
+
+  // ---------------------------------------------------------------- views
+  function showView(name) {
+    Object.keys(views).forEach(function (k) {
+      var el = views[k];
+      var active = k === name;
+      el.hidden = !active;
+      el.classList.toggle("is-active", active);
+    });
+    window.scrollTo(0, 0);
+  }
+
+  // ---------------------------------------------------------------- data
+  function apiSearch(query) {
+    if (CFG.mock_mode) return Promise.resolve(FIX.search(query));
+    return fetch(CFG.api_base_url + "/search?q=" + encodeURIComponent(query))
+      .then(function (r) { return r.json(); });
+  }
+
+  function apiBuild(artistId) {
+    if (CFG.mock_mode) return Promise.resolve(FIX.build_result);
+    return fetch(CFG.api_base_url + "/universes", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ artist_id: artistId })
+    }).then(function () { return pollBuild(artistId); });
+  }
+
+  // Live-mode status polling. The status endpoint does not exist in
+  // the backend yet — this codes against the documented contract:
+  // GET /universes/{artist_id} -> { status: "queued"|"building"|
+  // "scoring"|"done", stage_text?, result? } (see README).
+  function pollBuild(artistId) {
+    return fetch(CFG.api_base_url + "/universes/" + encodeURIComponent(artistId))
+      .then(function (r) { return r.json(); })
+      .then(function (s) {
+        if (s.stage_text) setLoadingStage(s.stage_text);
+        if (s.status === "done") return s.result;
+        return new Promise(function (res) { setTimeout(res, 2000); }).then(function () {
+          return pollBuild(artistId);
+        });
+      });
+  }
+
+  // ---------------------------------------------------------------- picker
+  var searchInput = $("artist-search");
+  var picker = $("picker");
+  var debounce = null;
+  var currentArtists = [];
+
+  function fmt(n) { return n >= 1000 ? (n / 1000).toFixed(n >= 10000 ? 0 : 1).replace(/\.0$/, "") + "k" : "" + n; }
+  function fmtFull(n) { return n.toLocaleString("en-US"); }
+
+  function renderPicker(artists) {
+    currentArtists = artists;
+    picker.innerHTML = "";
+    if (!artists.length) { picker.hidden = true; searchInput.setAttribute("aria-expanded", "false"); return; }
+    artists.forEach(function (a, i) {
+      var li = document.createElement("li");
+      li.className = "picker__row";
+      li.setAttribute("role", "option");
+      li.innerHTML =
+        '<img class="picker__img" alt="" src="' + a.image_url + '">' +
+        '<span><span class="picker__name"></span><br>' +
+        '<span class="picker__meta">' + fmtFull(a.followers) + " followers · popularity " + a.popularity + "</span></span>";
+      li.querySelector(".picker__name").textContent = a.name;
+      li.addEventListener("click", function () { pickArtist(a); });
+      li.addEventListener("mouseenter", function () {
+        picker.querySelectorAll(".picker__row").forEach(function (r) { r.classList.remove("is-hot"); });
+        li.classList.add("is-hot");
+      });
+      if (i === 0) li.classList.add("is-hot");
+      picker.appendChild(li);
+    });
+    picker.hidden = false;
+    searchInput.setAttribute("aria-expanded", "true");
+  }
+
+  searchInput.addEventListener("input", function () {
+    clearTimeout(debounce);
+    var q = searchInput.value;
+    debounce = setTimeout(function () {
+      if (!q.trim()) { renderPicker([]); return; }
+      apiSearch(q).then(function (res) { renderPicker(res.artists || []); });
+    }, 160);
+  });
+  searchInput.addEventListener("keydown", function (e) {
+    if (e.key === "Enter" && currentArtists.length) pickArtist(currentArtists[0]);
+    if (e.key === "Escape") renderPicker([]);
+  });
+  document.addEventListener("click", function (e) {
+    if (!e.target.closest(".searchwrap")) renderPicker([]);
+  });
+  $("search-go").addEventListener("click", function () {
+    if (currentArtists.length) pickArtist(currentArtists[0]);
+    else if (searchInput.value.trim()) apiSearch(searchInput.value).then(function (res) { renderPicker(res.artists || []); });
+  });
+
+  // ---------------------------------------------------------------- loading
+  var loadTimers = [];
+  var pendingResult = null;
+  var pendingArtist = null;
+  var loadingDone = false;
+
+  function setLoadingStage(text) { $("loading-lcd").textContent = text; }
+
+  function clearLoadTimers() { loadTimers.forEach(clearTimeout); loadTimers = []; }
+
+  function finishLoading() {
+    if (loadingDone || !pendingResult) return;
+    loadingDone = true;
+    clearLoadTimers();
+    renderResult(pendingArtist, pendingResult);
+    showView("result");
+  }
+
+  function startBuild(artist) {
+    pendingArtist = artist;
+    pendingResult = null;
+    loadingDone = false;
+    renderPicker([]);
+    showView("loading");
+
+    if (CFG.mock_mode) {
+      // Timed stage sequence (~7.5s), numbers from the fixture.
+      var pool = FIX.build_result.pool_size || 8000;
+      var stages = [
+        [0,    "resolving artist…"],
+        [1400, "digging through credits…"],
+        [3000, "candidate pool: " + fmtFull(pool) + " tracks"],
+        [4700, "scoring with jev…"],
+        [6300, "pressing the playlist…"]
+      ];
+      stages.forEach(function (s) {
+        loadTimers.push(setTimeout(function () { setLoadingStage(s[1]); }, s[0]));
+      });
+      apiBuild(artist.id).then(function (result) {
+        pendingResult = result;
+        loadTimers.push(setTimeout(finishLoading, 7600));
+      });
+    } else {
+      setLoadingStage("resolving artist…");
+      apiBuild(artist.id).then(function (result) {
+        pendingResult = result;
+        finishLoading();
+      });
+    }
+  }
+
+  views.loading.addEventListener("click", function () {
+    // Skippable: in mock mode jump the queue; result arrives when ready.
+    if (pendingResult) finishLoading();
+    else loadTimers.push(setTimeout(finishLoading, 50));
+  });
+
+  function pickArtist(artist) { startBuild(artist); }
+
+  // ---------------------------------------------------------------- result
+  // Bubble slots: fixed positions/sizes (styles.css .slot-*). Tracks
+  // are assigned to slots in a mixed-up (non-rank) order.
+  var SLOT_ORDER = [10, 1, 40, 5, 100, 20, 80, 60]; // rank placed in slot i
+  var SLOT_SIZES = [150, 185, 140, 165, 120, 150, 130, 145]; // px, loosely by relevance
+  var GLASS = [
+    "rgba(19,121,249,0.30)", "rgba(235,82,151,0.30)", "rgba(159,204,57,0.32)",
+    "rgba(245,145,16,0.30)", "rgba(147,105,191,0.32)", "rgba(19,121,249,0.26)",
+    "rgba(235,82,151,0.26)", "rgba(159,204,57,0.28)"
+  ];
+
+  function renderResult(artist, result) {
+    $("hero-embed").src = "https://open.spotify.com/embed/playlist/" + result.playlist_id;
+    $("hero-link").href = result.playlist_url;
+
+    var byRank = {};
+    (result.tracks || []).forEach(function (t) { byRank[t.rank] = t; });
+
+    var mosaic = $("mosaic");
+    mosaic.innerHTML = "";
+    SLOT_ORDER.forEach(function (rank, i) {
+      var t = byRank[rank];
+      if (!t) return;
+      var slot = document.createElement("div");
+      slot.className = "bubble-slot slot-" + i;
+      var size = SLOT_SIZES[i];
+      slot.innerHTML =
+        '<button class="bubble" type="button" style="width:' + size + "px;height:" + size +
+          "px;background:" + GLASS[i] + '"><img alt="" src="' + t.image_url + '"></button>' +
+        '<span class="bubble-label"><b></b><span class="bubble-label__artist"></span></span>';
+      slot.querySelector("b").textContent = t.title;
+      slot.querySelector(".bubble-label__artist").textContent = t.artist;
+      slot.querySelector(".bubble").addEventListener("click", function () {
+        $("result-lcd").textContent = t.title + " — " + t.artist;
+      });
+      mosaic.appendChild(slot);
+    });
+
+    $("result-lcd").textContent =
+      artist.name.toLowerCase() + " is so niche · " + result.track_count + " tracks";
+  }
+
+  $("play-again").addEventListener("click", function () {
+    searchInput.value = "";
+    renderPicker([]);
+    showView("landing");
+  });
+
+  // ---------------------------------------------------------------- recent picks
+  function renderRecent() {
+    var grid = $("recent-grid");
+    CFG.recent_pick_playlist_ids.forEach(function (id, i) {
+      var card = document.createElement("div");
+      card.className = "pick";
+      var title = document.createElement("p");
+      title.className = "pick__title";
+      title.textContent = CFG.recent_pick_titles[i] || "";
+      var iframe = document.createElement("iframe");
+      iframe.title = title.textContent + " on Spotify";
+      iframe.height = "152";
+      iframe.loading = "lazy";
+      iframe.setAttribute("allow", "autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture");
+      iframe.src = "https://open.spotify.com/embed/playlist/" + id;
+      card.appendChild(title);
+      card.appendChild(iframe);
+      grid.appendChild(card);
+    });
+  }
+
+  // ---------------------------------------------------------------- boot
+  applyTheme();
+  renderRecent();
+  showView("landing");
+})();
