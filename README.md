@@ -1,3 +1,127 @@
 # imsoniche
 
-imsoniche.com frontend — vanilla HTML/CSS/JS, no build step.
+Frontend for [imsoniche.com](https://imsoniche.com): pick a favourite
+artist, get a public Spotify playlist of that artist's universe —
+`<artist> is so niche`. The backend lives in the separate
+`empathetic-wifi/playlist` repo; this repo is only the web page.
+
+## Stack
+
+Vanilla HTML/CSS/JS. No framework, no build step, no npm
+dependencies — the surface is two views plus a loading screen, a
+search box, Spotify embed iframes, and a bubble mosaic, none of which
+earn a toolchain. Files are served as-is:
+
+| File         | What it is |
+| ------------ | ---------- |
+| `index.html` | All three views (landing, loading, result) in one page |
+| `styles.css` | All styling, including the config-driven panel colours |
+| `app.js`     | View state machine, picker, loading sequence, mosaic |
+| `config.js`  | Runtime config: style kit, API base, mock mode, fake-door content |
+| `fixtures.js`| Mock data shaped exactly like the backend contracts |
+
+## Run locally
+
+```sh
+python3 -m http.server 8000
+# open http://localhost:8000
+```
+
+Mock mode is on by default (`mock_mode: true` in `config.js`), so the
+full flow — search "olivia", pick Olivia Dean, loading screen, result
+with bubble mosaic — works with no backend.
+
+## Config reference (`config.js`)
+
+### Style kit: `COLORS` + `THEME`
+
+Panel colours are **config-driven**. `COLORS` is a frozen enum of the
+style-kit colours (the iPod-silhouette campaign palette; the hexes
+are tutorial approximations of the original palette, not
+Apple-published values) and is the only place panel hex values live.
+`THEME` maps each panel to a `COLORS` key:
+
+| THEME key            | Panel |
+| -------------------- | ----- |
+| `landing_field`      | Landing view background |
+| `loading_field`      | Loading view background |
+| `result_field`       | Result view background |
+| `hero_field`         | Band behind the result hero embed |
+| `recent_picks_field` | Band behind the recent-picks embeds |
+| `dropdown_accent`    | Picker dropdown highlight |
+| `note_mark`          | Circled music-note mark by the wordmark |
+
+At boot, `app.js` reads `THEME`, resolves each entry through
+`COLORS`, and sets CSS custom properties (`--field-landing`,
+`--field-loading`, `--field-result`, `--field-hero`, `--field-recent`,
+`--accent-dropdown`, `--note-mark`) on `:root`. `styles.css` consumes
+only those variables for panel backgrounds. **To re-skin a panel,
+change one value in `THEME`** — no CSS or HTML change.
+
+### Other config
+
+| Key                        | Meaning |
+| -------------------------- | ------- |
+| `api_base_url`             | Backend base URL (placeholder until the API is deployed) |
+| `mock_mode`                | `true` = fixtures, `false` = live API |
+| `recent_pick_playlist_ids` | The 4 fake-door recent-pick playlist IDs (placeholders) |
+| `recent_pick_titles`       | Card titles for the recent picks, same order |
+| `log_ranks`                | Ranks sampled for the bubble mosaic: `[1, 5, 10, 20, 40, 60, 80, 100]` |
+
+## Loading indicator
+
+The loading view's indicator is a swappable component (`#loader` in
+`index.html`). It ships as the **12-spoke grey LCD gear**
+(`loader--gear`): twelve spokes fading in sequence, the spinner from
+iTunes' status area. Alternates, one class change away:
+
+- `loader--barber` — indeterminate Aqua barber-pole bar (blue,
+  diagonal stripes flowing; deliberately no fake percentage).
+- `loader--determinate` — the same bar with a fill width driven by
+  the `--progress` custom property (0–1) if real progress ever
+  becomes available.
+
+## API contracts (live mode)
+
+The frontend codes against these backend endpoints:
+
+```
+GET  {api_base_url}/search?q=<query>
+     -> { artists: [{ id, name, image_url, followers, popularity, genres }] }
+
+POST {api_base_url}/universes        { "artist_id": "<spotify id>" }
+     -> accepted; build proceeds asynchronously
+
+GET  {api_base_url}/universes/{artist_id}
+     -> { status: "queued" | "building" | "scoring" | "done",
+          stage_text?: string,
+          result?: { playlist_id, playlist_url, track_count,
+                     added_count,
+                     tracks: [{ rank, title, artist, image_url }] } }
+```
+
+Spotify embeds use `https://open.spotify.com/embed/playlist/<id>`.
+
+## Backend gaps (required before live mode)
+
+1. **No status endpoint exists yet.** `GET /universes/{artist_id}`
+   above is the contract the frontend polls; the backend currently
+   has no way to report build progress or completion.
+2. **The build result must include the ranked track list with cover
+   art** (`tracks: [{ rank, title, artist, image_url }]`). The
+   result view's bubble mosaic samples ranks 1/5/10/20/40/60/80/100
+   from that list; without it there is nothing to show but the embed.
+
+## Design notes
+
+- Skin: iPod silhouette campaign — flat saturated colour fields
+  (config-driven, above), black dancer silhouettes with white
+  earbud cord + white iPod, near-zero copy.
+- Early-iTunes components (brushed-metal search bar, gel button,
+  picker, LCD strips, sunken metal "play again") keep the Lucida
+  Grande treatment (`--font-a`); wordmark/tagline/headings use the
+  campaign's Helvetica poster type (`--font-b`).
+- The bubble mosaic is a genuinely overlapping glass cluster
+  (Game Center style): cover art circular-cropped inside each
+  bubble, title + artist labelled alongside, arranged mixed-up —
+  ranking is data, never shown as numbers or order.
