@@ -110,7 +110,15 @@
     <rect x="88" y="104" width="13" height="19" rx="2.5" fill="#ffffff"/>
   </svg>
 
-  <p class="loading-skip">tap anywhere to skip</p>
+  <p class="loading-skip" id="loading-skip">tap anywhere to skip</p>
+
+  <!-- Failure state: shown by app.js (failLoading) when a live build
+       reports "failed" or polling gives up. Hidden again on the next
+       build (resetLoading). -->
+  <div class="loading-failed" id="loading-failed" hidden>
+    <p class="loading-failed__msg">that one didn't come together — try another artist</p>
+    <button class="metal-btn" id="loading-back" type="button">back</button>
+  </div>
 </section>
 
 <!-- ======================= RESULT ======================= -->

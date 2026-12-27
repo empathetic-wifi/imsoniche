@@ -59,20 +59,78 @@
     }).then(function () { return pollBuild(artistId); });
   }
 
-  // Live-mode status polling. The status endpoint does not exist in
-  // the backend yet — this codes against the documented contract:
-  // GET /universes/{artist_id} -> { status: "queued"|"building"|
-  // "scoring"|"done", stage_text?, result? } (see README).
-  function pollBuild(artistId) {
+  // Live-mode status polling, against the deployed backend contract:
+  // GET /universes/{artist_id} -> FLAT payload { status:
+  // "queued"|"building"|"scoring"|"done"|"failed", playlist_id,
+  // playlist_url, track_count, added_count, updated_at, tracks? }.
+  // There is no nested "result" object: on "done" the payload itself
+  // is the result renderResult() consumes (same shape as the mock
+  // fixture's build_result).
+  //
+  // stage_text is not sent by the backend, so the LCD stage is
+  // derived from the status value instead (stageForStatus below);
+  // the guarded stage_text read stays in case it ever appears.
+  //
+  // Failure: a "failed" status rejects at once. Transport-level
+  // failures (non-OK HTTP, network errors, malformed payloads) are
+  // tolerated up to POLL_MAX_ERRORS in a row — an early 404 can just
+  // mean the run record isn't visible yet — then reject. Either way
+  // startBuild's catch shows the loading failure state; without
+  // this, a failed build would poll forever. Terminal errors are
+  // tagged so outer poll frames rethrow instead of retrying them
+  // all over again.
+  var POLL_INTERVAL_MS = 2000;
+  var POLL_MAX_ERRORS = 3;
+
+  function pollBuild(artistId, errors) {
+    errors = errors || 0;
     return fetch(CFG.api_base_url + "/universes/" + encodeURIComponent(artistId))
-      .then(function (r) { return r.json(); })
+      .then(function (r) {
+        if (!r.ok) throw new Error("poll HTTP " + r.status);
+        return r.json();
+      })
       .then(function (s) {
+        if (s.status === "failed") {
+          var e = new Error("build failed");
+          e.buildFailed = true;
+          throw e;
+        }
+        if (!s.status) throw new Error("poll: unexpected payload");
         if (s.stage_text) setLoadingStage(s.stage_text);
-        if (s.status === "done") return s.result;
-        return new Promise(function (res) { setTimeout(res, 2000); }).then(function () {
-          return pollBuild(artistId);
-        });
+        else {
+          var stage = stageForStatus(s);
+          if (stage) setLoadingStage(stage);
+        }
+        if (s.status === "done") return s;
+        return new Promise(function (res) { setTimeout(res, POLL_INTERVAL_MS); })
+          .then(function () { return pollBuild(artistId, 0); });
+      })
+      .catch(function (err) {
+        if (err.buildFailed || err.pollExhausted) throw err;
+        if (errors + 1 >= POLL_MAX_ERRORS) {
+          err.pollExhausted = true;
+          throw err;
+        }
+        return new Promise(function (res) { setTimeout(res, POLL_INTERVAL_MS); })
+          .then(function () { return pollBuild(artistId, errors + 1); });
       });
+  }
+
+  // LCD stage text per backend status, mirroring the mock mode's
+  // timed sequence. While "building", a pool/candidate count in the
+  // payload (the field name varies by backend version) takes the
+  // pool stage, as in the mock sequence.
+  function stageForStatus(s) {
+    var pool = s.pool_size || s.candidate_count || s.pool_count;
+    switch (s.status) {
+      case "queued": return "resolving artist…";
+      case "building":
+        return pool ? "candidate pool: " + fmtFull(pool) + " tracks"
+                    : "digging through credits…";
+      case "scoring": return "scoring with jev…";
+      case "done": return "pressing the playlist…";
+      default: return null;
+    }
   }
 
   // ---------------------------------------------------------------- picker
@@ -92,8 +150,13 @@
       var li = document.createElement("li");
       li.className = "picker__row";
       li.setAttribute("role", "option");
+      // Artists with no Spotify image get the note mark instead of
+      // a broken src="null" image.
+      var img = a.image_url
+        ? '<img class="picker__img" alt="" src="' + a.image_url + '">'
+        : '<svg class="picker__img picker__img--placeholder" viewBox="0 0 64 64" aria-hidden="true"><use href="#note-mark-art"/></svg>';
       li.innerHTML =
-        '<img class="picker__img" alt="" src="' + a.image_url + '">' +
+        img +
         '<span><span class="picker__name"></span><br>' +
         '<span class="picker__meta">' + fmtFull(a.followers) + " followers · popularity " + a.popularity + "</span></span>";
       li.querySelector(".picker__name").textContent = a.name;
@@ -147,12 +210,39 @@
     showView("result");
   }
 
+  // Failure state: settle the loading view (loadingDone also blocks
+  // a late finishLoading), stop the spinner theatre, and show the
+  // message + way back. Reached from startBuild's catch when
+  // pollBuild rejects — a "failed" status, persistent poll errors,
+  // or a failed POST.
+  function failLoading() {
+    if (loadingDone) return;
+    loadingDone = true;
+    clearLoadTimers();
+    $("loader").hidden = true;
+    $("loading-skip").hidden = true;
+    $("loading-failed").hidden = false;
+  }
+
+  // Restore the loading view's normal furniture for the next build.
+  function resetLoading() {
+    $("loader").hidden = false;
+    $("loading-skip").hidden = false;
+    $("loading-failed").hidden = true;
+  }
+
+  $("loading-back").addEventListener("click", function (e) {
+    e.stopPropagation(); // not a "tap to skip" — that handler sits on the view
+    showView("landing");
+  });
+
   function startBuild(artist) {
     pendingArtist = artist;
     pendingResult = null;
     loadingDone = false;
     renderPicker([]);
     showView("loading");
+    resetLoading();
 
     if (CFG.mock_mode) {
       // Timed stage sequence (~7.5s), numbers from the fixture.
@@ -176,7 +266,7 @@
       apiBuild(artist.id).then(function (result) {
         pendingResult = result;
         finishLoading();
-      });
+      }).catch(function () { failLoading(); });
     }
   }
 
