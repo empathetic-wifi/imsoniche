@@ -156,7 +156,6 @@ body {
 .picker__row:hover, .picker__row.is-hot { background: var(--accent-dropdown); color: #fff; }
 .picker__img { width: 42px; height: 42px; border-radius: 50%; object-fit: cover; background: #ddd; }
 .picker__name { font-size: 15px; font-weight: 700; }
-.picker__meta { font-size: 12px; opacity: 0.75; }
 
 /* ============================ recent picks ============================ */
 
