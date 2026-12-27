@@ -9,7 +9,7 @@
  *   --font-a: Lucida Grande stack — early-iTunes components
  *             (search bar, picker, buttons, LCD, bubble labels).
  *   --font-b: Helvetica/Arial (Myriad-like) — campaign poster type
- *             (wordmark, tagline, headings).
+ *             (wordmark, subtitle, headings).
  */
 
 :root {
@@ -72,12 +72,12 @@ body {
   margin: 0 auto;
   padding: 64px 24px 30px;
 }
-.tagline {
+.subtitle {
   font-family: var(--font-b);
-  font-size: 30px;
+  font-size: 21px;
   font-weight: 300;
-  letter-spacing: -0.5px;
-  margin: 26px 0 18px;
+  letter-spacing: -0.3px;
+  margin: 14px 0 28px;
 }
 .dancer--landing {
   position: absolute;
@@ -413,7 +413,7 @@ body {
 @media (max-width: 700px) {
   .wordmark__text { font-size: 38px; }
   .note-mark { width: 42px; height: 42px; }
-  .tagline { font-size: 23px; }
+  .subtitle { font-size: 18px; }
   .dancer--landing { display: none; }
   .recent__grid { grid-template-columns: 1fr; }
   .mosaic { height: 520px; transform-origin: top center; }

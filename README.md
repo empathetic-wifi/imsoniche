@@ -119,7 +119,7 @@ Spotify embeds use `https://open.spotify.com/embed/playlist/<id>`.
   earbud cord + white iPod, near-zero copy.
 - Early-iTunes components (brushed-metal search bar, gel button,
   picker, LCD strips, sunken metal "play again") keep the Lucida
-  Grande treatment (`--font-a`); wordmark/tagline/headings use the
+  Grande treatment (`--font-a`); wordmark/subtitle/headings use the
   campaign's Helvetica poster type (`--font-b`).
 - The bubble mosaic is a genuinely overlapping glass cluster
   (Game Center style): cover art circular-cropped inside each
