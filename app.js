@@ -178,7 +178,7 @@
   // stay on screen while a query is in flight — they are replaced
   // when the response lands, never cleared up front. Mock mode
   // resolves synchronously, but flows through the same token check.
-  var SEARCH_DEBOUNCE_MS = 250;
+  var SEARCH_DEBOUNCE_MS = 150;
   var searchSeq = 0;
   var searchAbort = null;
 
