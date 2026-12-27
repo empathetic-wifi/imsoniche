@@ -44,9 +44,9 @@
   }
 
   // ---------------------------------------------------------------- data
-  function apiSearch(query) {
+  function apiSearch(query, signal) {
     if (CFG.mock_mode) return Promise.resolve(FIX.search(query));
-    return fetch(CFG.api_base_url + "/search?q=" + encodeURIComponent(query))
+    return fetch(CFG.api_base_url + "/search?q=" + encodeURIComponent(query), { signal: signal })
       .then(function (r) { return r.json(); });
   }
 
@@ -155,10 +155,9 @@
       var img = a.image_url
         ? '<img class="picker__img" alt="" src="' + a.image_url + '">'
         : '<svg class="picker__img picker__img--placeholder" viewBox="0 0 64 64" aria-hidden="true"><use href="#note-mark-art"/></svg>';
-      li.innerHTML =
-        img +
-        '<span><span class="picker__name"></span><br>' +
-        '<span class="picker__meta">' + fmtFull(a.followers) + " followers · popularity " + a.popularity + "</span></span>";
+      // No stats line: on the Personal tier the API reports
+      // zeroed stats for every artist, so the row is image + name.
+      li.innerHTML = img + '<span class="picker__name"></span>';
       li.querySelector(".picker__name").textContent = a.name;
       li.addEventListener("click", function () { pickArtist(a); });
       li.addEventListener("mouseenter", function () {
@@ -172,24 +171,54 @@
     searchInput.setAttribute("aria-expanded", "true");
   }
 
+  // Search discipline: one request per typing pause (debounced),
+  // and only the newest query may render. Each run bumps the
+  // request token and aborts the previous fetch, so a slow earlier
+  // response can never overwrite newer results. Existing results
+  // stay on screen while a query is in flight — they are replaced
+  // when the response lands, never cleared up front. Mock mode
+  // resolves synchronously, but flows through the same token check.
+  var SEARCH_DEBOUNCE_MS = 150;
+  var searchSeq = 0;
+  var searchAbort = null;
+
+  function cancelSearch() {
+    searchSeq++;
+    if (searchAbort) { searchAbort.abort(); searchAbort = null; }
+  }
+
+  function runSearch(q) {
+    cancelSearch();
+    if (!q.trim()) { renderPicker([]); return; }
+    var seq = searchSeq;
+    var ctrl = ("AbortController" in window) ? new AbortController() : null;
+    searchAbort = ctrl;
+    apiSearch(q, ctrl ? ctrl.signal : undefined)
+      .then(function (res) {
+        if (seq !== searchSeq) return; // superseded by a newer query
+        renderPicker(res.artists || []);
+      })
+      .catch(function (err) {
+        if (err && err.name === "AbortError") return;
+        // A failed search keeps the results already on screen.
+      });
+  }
+
   searchInput.addEventListener("input", function () {
     clearTimeout(debounce);
     var q = searchInput.value;
-    debounce = setTimeout(function () {
-      if (!q.trim()) { renderPicker([]); return; }
-      apiSearch(q).then(function (res) { renderPicker(res.artists || []); });
-    }, 160);
+    debounce = setTimeout(function () { runSearch(q); }, SEARCH_DEBOUNCE_MS);
   });
   searchInput.addEventListener("keydown", function (e) {
     if (e.key === "Enter" && currentArtists.length) pickArtist(currentArtists[0]);
-    if (e.key === "Escape") renderPicker([]);
+    if (e.key === "Escape") { cancelSearch(); renderPicker([]); }
   });
   document.addEventListener("click", function (e) {
-    if (!e.target.closest(".searchwrap")) renderPicker([]);
+    if (!e.target.closest(".searchwrap")) { cancelSearch(); renderPicker([]); }
   });
   $("search-go").addEventListener("click", function () {
     if (currentArtists.length) pickArtist(currentArtists[0]);
-    else if (searchInput.value.trim()) apiSearch(searchInput.value).then(function (res) { renderPicker(res.artists || []); });
+    else runSearch(searchInput.value);
   });
 
   // ---------------------------------------------------------------- loading
@@ -240,6 +269,7 @@
     pendingArtist = artist;
     pendingResult = null;
     loadingDone = false;
+    cancelSearch(); // a late search response must not reopen the picker
     renderPicker([]);
     showView("loading");
     resetLoading();
