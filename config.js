@@ -40,13 +40,12 @@ window.IMSONICHE_CONFIG = {
   THEME: THEME,
 
   // Base URL of the playlist backend (empathetic-wifi/playlist).
-  // PLACEHOLDER: the API is not deployed yet. Mock mode (below) is
-  // the default and does not touch this URL.
-  api_base_url: "https://api.imsoniche.com",
+  // The deployed API Gateway stage (playlist stack, us-east-1).
+  api_base_url: "https://8u1mc1fjn3.execute-api.us-east-1.amazonaws.com/Prod",
 
   // true  -> all data comes from fixtures.js (fully functional demo).
   // false -> app.js calls the live API described in README.md.
-  mock_mode: true,
+  mock_mode: false,
 
   // Fake-door "recent picks" on the landing view: exactly four
   // Spotify playlist IDs rendered as embed cards.

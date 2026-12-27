@@ -59,16 +59,20 @@
     }).then(function () { return pollBuild(artistId); });
   }
 
-  // Live-mode status polling. The status endpoint does not exist in
-  // the backend yet — this codes against the documented contract:
-  // GET /universes/{artist_id} -> { status: "queued"|"building"|
-  // "scoring"|"done", stage_text?, result? } (see README).
+  // Live-mode status polling, against the deployed backend contract:
+  // GET /universes/{artist_id} -> FLAT payload { status:
+  // "queued"|"building"|"scoring"|"done"|"failed", playlist_id,
+  // playlist_url, track_count, added_count, updated_at, tracks? }.
+  // There is no nested "result" object: on "done" the payload itself
+  // is the result renderResult() consumes (same shape as the mock
+  // fixture's build_result). stage_text is not sent by the backend;
+  // the guarded read below stays as a no-op if it ever appears.
   function pollBuild(artistId) {
     return fetch(CFG.api_base_url + "/universes/" + encodeURIComponent(artistId))
       .then(function (r) { return r.json(); })
       .then(function (s) {
         if (s.stage_text) setLoadingStage(s.stage_text);
-        if (s.status === "done") return s.result;
+        if (s.status === "done") return s;
         return new Promise(function (res) { setTimeout(res, 2000); }).then(function () {
           return pollBuild(artistId);
         });
