@@ -66,7 +66,7 @@ change one value in `THEME`** — no CSS or HTML change.
 | `mock_mode`                | `true` = fixtures, `false` = live API |
 | `recent_pick_playlist_ids` | The 4 fake-door recent-pick playlist IDs (placeholders) |
 | `recent_pick_titles`       | Card titles for the recent picks, same order |
-| `log_ranks`                | Ranks sampled for the track-unit mosaic: `[1, 5, 10, 20, 40, 60, 80, 100]` |
+| `log_ranks`                | Ranks sampled for the track-unit mosaic: `[1, 5, 10, 20, 40, 60, 80, 100]` for builds of 100+ tracks; smaller builds scale the same log spread into their range, so the mosaic always shows eight units |
 
 ## Loading indicator
 
@@ -116,8 +116,10 @@ Spotify embeds use `https://open.spotify.com/embed/playlist/<id>`.
    has no way to report build progress or completion.
 2. **The build result must include the ranked track list with cover
    art** (`tracks: [{ rank, title, artist, image_url }]`). The
-   result view's track-unit mosaic samples ranks 1/5/10/20/40/60/80/100
-   from that list; without it there is nothing to show but the embed.
+   result view's track-unit mosaic samples eight units from that
+   list — ranks 1/5/10/20/40/60/80/100 for builds of 100+ tracks,
+   the same log spread scaled into the build's range for smaller
+   ones; without it there is nothing to show but the embed.
 
 ## Design notes
 
@@ -130,11 +132,15 @@ Spotify embeds use `https://open.spotify.com/embed/playlist/<id>`.
   campaign's Helvetica poster type (`--font-b`).
 - The result mosaic is a constellation of track units in the same
   mixed-up arrangement — ranking is data, never shown as numbers or
-  order. Each unit is title above, the full square cover art
-  centred, artist below with a Spotify icon link to the track.
+  order. Each unit is artwork first — the full square cover inset
+  in the iTunes CD disc (the `.disc` treatment from Sam's
+  Early-2000s iTunes design-system Space, scaled to slot size) —
+  then all text below it: the title in bold, the artist in regular
+  weight with a Spotify icon link to the track.
 - Spotify compliance (Developer Policy / Design Guidelines): artwork
   is always shown in its original form — square, 4px corner radius,
-  never cropped, glossed or overlapped — and Spotify metadata is
+  never cropped, glossed or overlapped (the mosaic's disc frames
+  the cover without covering any of it) — and Spotify metadata is
   always accompanied by the Spotify brand and a link back to the
   item on Spotify: full logo (black on the landing field, white on
   the result field; official assets in `assets/`, from Spotify's

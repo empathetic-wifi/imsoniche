@@ -357,11 +357,17 @@ body {
 }
 .lcd--result { max-width: 560px; margin: 8px auto 0; min-height: 20px; }
 
-/* Track units (Sam's design, Spotify-guideline form): title above,
- * the full square artwork centred, artist below with a Spotify icon
- * link. Artwork is never cropped, glossed, shadowed or overlapped —
- * border-radius is 4px, the guideline radius. Slots are spaced so
- * no unit's artwork or text touches another's. */
+/* Track units (Sam's design, Spotify-guideline form): artwork
+ * first, then all text below it — title in bold, artist in regular
+ * weight with a Spotify icon link. The artwork is presented as a
+ * square inset inside the iTunes CD disc: the .disc treatment from
+ * Sam's Early-2000s iTunes design-system Space (silver
+ * radial-gradient CD with a #98a2af rim, from the Space's
+ * iTunes-icon timeline), scaled to slot size. The disc frames the
+ * cover without cropping, glossing or covering it — the cover
+ * itself stays whole, square, border-radius 4px, the guideline
+ * radius. Slots are spaced so no unit's artwork or text touches
+ * another's. */
 .track-slot {
   position: absolute;
   display: flex;
@@ -369,6 +375,36 @@ body {
   align-items: center;
   text-align: center;
 }
+.track-art { display: block; line-height: 0; }
+.track-disc {
+  position: relative;
+  display: block;
+  border-radius: 50%;
+  background: radial-gradient(circle, #f4f5f7 0 22%, #d5dbe2 23% 60%, #aeb6c0 100%);
+  border: 1px solid #98a2af;
+}
+/* The inset square: bare metal when a track has no cover art, so
+ * the circle-with-square geometry holds either way; a real cover
+ * (positioned over it, same box) hides it completely. */
+.track-inset {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  border-radius: 4px;
+  background: linear-gradient(180deg, #e8ebef, #c3cad4);
+  box-shadow: inset 0 1px 0 #fff, inset 0 0 0 1px rgba(0,0,0,0.12);
+}
+.track-cover {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  display: block;
+  border-radius: 4px;
+}
+.track-cover[hidden] { display: none; }
+.track-art:focus-visible, .track-spotify:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 .track-title {
   font-family: var(--font-a);
   font-size: 12.5px;
@@ -376,24 +412,22 @@ body {
   color: #fff;
   text-shadow: 0 1px 3px rgba(0,0,0,0.45);
   width: 100%;
-  margin-bottom: 6px;
+  margin-top: 7px;
   cursor: pointer;
 }
-.track-title b { display: block; font-size: 13.5px; }
-.track-art { display: block; line-height: 0; }
-.track-art img { display: block; border-radius: 4px; }
-.track-art:focus-visible, .track-spotify:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.track-title b { display: block; font-size: 13.5px; font-weight: 700; }
 .track-meta {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 7px;
   width: 100%;
-  margin-top: 6px;
+  margin-top: 3px;
 }
 .track-artist {
   font-family: var(--font-a);
   font-size: 12.5px;
+  font-weight: 400;
   line-height: 1.3;
   color: #fff;
   text-shadow: 0 1px 3px rgba(0,0,0,0.45);
