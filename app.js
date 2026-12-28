@@ -133,6 +133,17 @@
     }
   }
 
+  // Spotify link for a metadata item: prefer the URL the backend
+  // supplies (spotify_url, from the API's external_urls); fall back
+  // to constructing it from the Spotify ID, so links work before a
+  // backend that sends spotify_url is deployed.
+  function spotifyItemUrl(kind, item) {
+    if (!item) return null;
+    if (item.spotify_url) return item.spotify_url;
+    if (item.id) return "https://open.spotify.com/" + kind + "/" + item.id;
+    return null;
+  }
+
   // ---------------------------------------------------------------- picker
   var searchInput = $("artist-search");
   var picker = $("picker");
@@ -157,8 +168,22 @@
         : '<svg class="picker__img picker__img--placeholder" viewBox="0 0 64 64" aria-hidden="true"><use href="#note-mark-art"/></svg>';
       // No stats line: on the Personal tier the API reports
       // zeroed stats for every artist, so the row is image + name.
-      li.innerHTML = img + '<span class="picker__name"></span>';
+      // Plus a Spotify icon link to the artist on Spotify
+      // (attribution: metadata links back to the applicable item).
+      var aUrl = spotifyItemUrl("artist", a);
+      li.innerHTML = img + '<span class="picker__name"></span>' +
+        (aUrl
+          ? '<a class="picker__spotify" target="_blank" rel="noopener">' +
+              '<img src="assets/spotify-icon-black.png" alt="" width="24" height="24"></a>'
+          : "");
       li.querySelector(".picker__name").textContent = a.name;
+      var aLink = li.querySelector(".picker__spotify");
+      if (aLink) {
+        aLink.href = aUrl;
+        aLink.setAttribute("aria-label", a.name + " on Spotify");
+        // The row itself starts a build; the Spotify link must not.
+        aLink.addEventListener("click", function (e) { e.stopPropagation(); });
+      }
       li.addEventListener("click", function () { pickArtist(a); });
       li.addEventListener("mouseenter", function () {
         picker.querySelectorAll(".picker__row").forEach(function (r) { r.classList.remove("is-hot"); });
@@ -309,15 +334,14 @@
   function pickArtist(artist) { startBuild(artist); }
 
   // ---------------------------------------------------------------- result
-  // Bubble slots: fixed positions/sizes (styles.css .slot-*). Tracks
-  // are assigned to slots in a mixed-up (non-rank) order.
+  // Track slots: fixed positions/sizes (styles.css .slot-*). Tracks
+  // are assigned to slots in a mixed-up (non-rank) order. Each slot
+  // is a unit — title above, full square artwork centred, artist
+  // below with a Spotify icon link — per Sam's design and Spotify's
+  // artwork rules: art kept in its original form (never cropped,
+  // never overlaid), units never overlap the artwork.
   var SLOT_ORDER = [10, 1, 40, 5, 100, 20, 80, 60]; // rank placed in slot i
   var SLOT_SIZES = [150, 185, 140, 165, 120, 150, 130, 145]; // px, loosely by relevance
-  var GLASS = [
-    "rgba(19,121,249,0.30)", "rgba(235,82,151,0.30)", "rgba(159,204,57,0.32)",
-    "rgba(245,145,16,0.30)", "rgba(147,105,191,0.32)", "rgba(19,121,249,0.26)",
-    "rgba(235,82,151,0.26)", "rgba(159,204,57,0.28)"
-  ];
 
   function renderResult(artist, result) {
     $("hero-embed").src = "https://open.spotify.com/embed/playlist/" + result.playlist_id;
@@ -331,18 +355,41 @@
     SLOT_ORDER.forEach(function (rank, i) {
       var t = byRank[rank];
       if (!t) return;
+      var tUrl = spotifyItemUrl("track", t);
       var slot = document.createElement("div");
-      slot.className = "bubble-slot slot-" + i;
+      slot.className = "track-slot slot-" + i;
       var size = SLOT_SIZES[i];
+      slot.style.width = size + "px";
       slot.innerHTML =
-        '<button class="bubble" type="button" style="width:' + size + "px;height:" + size +
-          "px;background:" + GLASS[i] + '"><img alt="" src="' + t.image_url + '"></button>' +
-        '<span class="bubble-label"><b></b><span class="bubble-label__artist"></span></span>';
-      slot.querySelector("b").textContent = t.title;
-      slot.querySelector(".bubble-label__artist").textContent = t.artist;
-      slot.querySelector(".bubble").addEventListener("click", function () {
+        '<span class="track-title"><b></b></span>' +
+        '<a class="track-art" target="_blank" rel="noopener">' +
+          '<img alt="" style="width:' + size + "px;height:" + size + 'px"></a>' +
+        '<span class="track-meta"><span class="track-artist"></span>' +
+          '<a class="track-spotify" target="_blank" rel="noopener">' +
+            '<img src="assets/spotify-icon-white.png" alt="" width="24" height="24"></a></span>';
+      var titleEl = slot.querySelector(".track-title");
+      var titleB = slot.querySelector(".track-title b");
+      var artistEl = slot.querySelector(".track-artist");
+      titleB.textContent = t.title;
+      artistEl.textContent = t.artist;
+      // Full metadata stays viewable (title attr) even where the
+      // visible text wraps/clamps in a narrow slot.
+      titleEl.title = t.title;
+      artistEl.title = t.artist;
+      slot.querySelector(".track-art img").src = t.image_url;
+      if (tUrl) {
+        slot.querySelector(".track-art").href = tUrl;
+        var iconLink = slot.querySelector(".track-spotify");
+        iconLink.href = tUrl;
+        iconLink.setAttribute("aria-label", t.title + " by " + t.artist + " on Spotify");
+      }
+      // The artwork itself is the Spotify link now, so the LCD
+      // interaction moves to the title / artist text.
+      var setLcd = function () {
         $("result-lcd").textContent = t.title + " — " + t.artist;
-      });
+      };
+      titleEl.addEventListener("click", setLcd);
+      artistEl.addEventListener("click", setLcd);
       mosaic.appendChild(slot);
     });
 
