@@ -207,6 +207,26 @@ body {
 }
 .pick iframe { display: block; width: 100%; border: 0; border-radius: 12px; background: #191414; }
 
+/* ============================ site footer ============================ */
+
+/* Operator identity block: the legal operator of the app, its
+ * registered address and contact, and the link back to the company
+ * site. Sits inside the landing view, below the recent-picks band,
+ * on the landing field — small print in the app's component font. */
+.site-footer {
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 32px 24px 46px;
+  font-family: var(--font-a);
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--ink);
+  text-align: center;
+}
+.site-footer__line { margin: 0 0 4px; }
+.site-footer__line:last-child { margin-bottom: 0; }
+.site-footer a { color: var(--ink); }
+
 /* ============================ loading ============================ */
 
 .view--loading {
