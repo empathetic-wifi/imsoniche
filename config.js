@@ -47,21 +47,23 @@ window.IMSONICHE_CONFIG = {
   // false -> app.js calls the live API described in README.md.
   mock_mode: false,
 
-  // Fake-door "recent picks" on the landing view: exactly four
-  // Spotify playlist IDs rendered as embed cards.
-  // PLACEHOLDER IDs — replace with real generated playlists.
+  // "Recent picks" on the landing view: exactly four Spotify
+  // playlist IDs rendered as embed cards. These are Sam's own
+  // playlists (made by hand, pre-imsoniche), renamed to match
+  // the app's "<artist> is so niche" playlist naming.
   recent_pick_playlist_ids: [
-    "37i9dQZF1DXcBWIGoYBM5M", // placeholder
-    "37i9dQZF1DWXRqgorJj26U", // placeholder
-    "37i9dQZF1DX0kbJZpiYdZl", // placeholder
-    "37i9dQZF1DX4sWSpwq3LiO"  // placeholder
+    "4baxNDiykLXIF6NR47nQqk", // hiatus kaiyote is so niche
+    "3jbkQF3bEChQdOrKLh8Tbd", // cocteau twins is so niche
+    "1WR0S7l13KqQWLvShipBb2", // ella more is so niche
+    "2L5KqezxEU4pAUyIO6U6lh"  // nilüfer yanya is so niche
   ],
-  // Card titles shown above each recent-pick embed, in the same order.
+  // Card titles shown above each recent-pick embed, in the same
+  // order as the IDs above.
   recent_pick_titles: [
-    "olivia dean is so niche",
-    "royel otis is so niche",
-    "clairo is so niche",
-    "mk.gee is so niche"
+    "hiatus kaiyote is so niche",
+    "cocteau twins is so niche",
+    "ella more is so niche",
+    "nilüfer yanya is so niche"
   ],
 
   // The result view samples the ranked track list at these ranks
