@@ -127,7 +127,7 @@ Spotify embeds use `https://open.spotify.com/embed/playlist/<id>`.
   (config-driven, above), black dancer silhouettes with white
   earbud cord + white iPod, near-zero copy.
 - Early-iTunes components (brushed-metal search bar, gel button,
-  picker, LCD strips, sunken metal "play again") keep the Lucida
+  picker, LCD strips, sunken metal "explore another niche") keep the Lucida
   Grande treatment (`--font-a`); wordmark/subtitle/headings use the
   campaign's Helvetica poster type (`--font-b`).
 - The result mosaic is a constellation of track units in the same
