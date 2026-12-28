@@ -478,7 +478,7 @@
       artist.name.toLowerCase() + " is so niche · " + result.track_count + " tracks";
   }
 
-  $("play-again").addEventListener("click", function () {
+  $("explore-another").addEventListener("click", function () {
     searchInput.value = "";
     renderPicker([]);
     showView("landing");
