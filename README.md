@@ -19,7 +19,6 @@ which earn a toolchain. Files are served as-is:
 | `styles.css` | All styling, including the config-driven panel colours |
 | `app.js`     | View state machine, picker, loading sequence, mosaic |
 | `config.js`  | Runtime config: style kit, API base, mock mode, recent picks |
-| `fixtures.js`| Mock data shaped exactly like the backend contracts |
 
 ## Run locally
 
@@ -29,9 +28,20 @@ python3 -m http.server 8000
 ```
 
 Mock mode ships off (`mock_mode: false` in `config.js`): as shipped,
-the page talks to the live API. Flip `mock_mode` to `true` and the
-full flow — search "olivia", pick Olivia Dean, loading screen, result
-with track-unit mosaic — runs on fixtures with no backend.
+the page talks to the live API. The mock data (`fixtures.js`, shaped
+exactly like the backend contracts) lives outside this repo, in
+private S3 at `s3://seen-log-701179923503/imsoniche-dev/fixtures.js`.
+For the mock demo, pull it beside `index.html` first:
+
+```sh
+aws s3 cp s3://seen-log-701179923503/imsoniche-dev/fixtures.js . --profile sam-aws-cli-kiro
+```
+
+Flip `mock_mode` to `true` and the full flow — search "olivia",
+pick Olivia Dean, loading screen, result with track-unit mosaic —
+runs on fixtures with no backend. The deployed site ships without
+`fixtures.js`: `index.html` loads it in mock mode only, and live
+mode never requests it.
 
 ## Config reference (`config.js`)
 
