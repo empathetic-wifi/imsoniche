@@ -145,7 +145,14 @@
               allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
               src="about:blank"></iframe>
     </div>
-    <p class="hero__link"><a id="hero-link" href="#" target="_blank" rel="noopener">open in spotify</a></p>
+    <!-- Link to the playlist on Spotify (Design Guidelines, "Linking
+         to Spotify": metadata must link back to the Spotify Service and
+         the link must follow the attribution requirements — the full
+         Spotify logo, not a plain-text link. White logo on this pink
+         field, per the monochrome-on-colour rule; same official asset
+         and size as the attribution lockups. app.js sets the href to
+         the playlist's Spotify URL. -->
+    <p class="hero__link"><a id="hero-link" href="#" target="_blank" rel="noopener" aria-label="Open this playlist in Spotify"><img src="assets/spotify-logo-white.png" alt="Spotify" width="96" height="26"></a></p>
   </div>
 
   <div class="mosaic-wrap">

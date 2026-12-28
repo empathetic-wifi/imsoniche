@@ -332,14 +332,11 @@ body {
 .hero { background: var(--field-hero); padding: 40px 24px 30px; }
 .hero__frame { max-width: 680px; margin: 0 auto; }
 .hero__frame iframe { display: block; width: 100%; border: 0; border-radius: 12px; background: #191414; }
-.hero__link { text-align: center; margin: 12px 0 0; }
-.hero__link a {
-  font-family: var(--font-a);
-  font-size: 13px;
-  font-weight: 700;
-  color: #fff;
-  text-shadow: 0 1px 2px rgba(0,0,0,0.35);
-}
+/* Margin-top keeps the logo's exclusion zone (half the icon height,
+   13px at this 26px height) clear of the embed frame above it. */
+.hero__link { text-align: center; margin: 14px 0 0; }
+.hero__link a { display: inline-block; }
+.hero__link img { display: block; }
 
 .mosaic-wrap { max-width: 880px; margin: 0 auto; padding: 30px 24px 0; }
 .mosaic {
