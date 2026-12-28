@@ -4,9 +4,14 @@
 //   search -> { artists: [{ id, name, image_url, spotify_url,
 //                           followers, popularity, genres }] }
 //   build  -> { playlist_id, playlist_url, track_count, added_count,
-//               tracks: [{ rank, id, title, artist, image_url, spotify_url }] }
+//               tracks: [{ rank, id, title, artist, image_url,
+//                           spotify_url, album_url }] }
 //
-// Cover art is generated inline SVG (data URIs) — no external images.
+// The build result below is a REAL playlist from Sam's own Spotify
+// account — "olivia dean is so niche" — with its real first tracks,
+// so mock mode demos against the same data prod serves. (The other
+// picker artists keep generated cover art: data URIs, no external
+// images. Track art is the tracks' real album artwork.)
 (function () {
   function artURI(c1, c2, label) {
     var svg =
@@ -25,9 +30,11 @@
 
   var ARTISTS = [
     {
-      id: "00xJc2kYpzQlVnHfEaRtS1",
+      // The seed artist of the fixture build below — her real
+      // Spotify artist ID and image.
+      id: "00x1fYSGhdqScXBRpSj3DW",
       name: "Olivia Dean",
-      image_url: artURI("#9FCC39", "#5d8a1d", "OD"),
+      image_url: "https://image-cdn-ak.spotifycdn.com/image/ab6761610000e5eb5c7577ad44daeb7ce4b941a1",
       followers: 2841130,
       popularity: 84,
       genres: ["uk soul", "neo soul", "alt pop"]
@@ -70,58 +77,43 @@
     a.spotify_url = "https://open.spotify.com/artist/" + a.id;
   });
 
-  // Ranked universe for the Olivia Dean fixture build: her own songs
-  // plus the credits graph around her (producers, collaborators,
-  // sample sources, adjacent voices). 24 tracks, ranks sparse past
-  // 20 (see RANKS below) so all 8 sampled log ranks exist.
+  // The fixture build's track units: the first 8 tracks of the real
+  // "olivia dean is so niche" playlist, verbatim — real titles,
+  // artists, album artwork and Spotify URLs. All 8 are from the
+  // album "The Art of Loving" (hence one artwork URL and one
+  // album_url). Ranks are the mosaic's sampled log ranks
+  // (1, 5, 10, 20, 40, 60, 80, 100) so all 8 units render.
+  var ALBUM_URL = "https://open.spotify.com/album/0l8zYqoUeBYg47Gmevq9HZ";
+  var ALBUM_ART = "https://image-cdn-fa.spotifycdn.com/image/ab67616d00001e029a336bfb6d40bbd90a507417";
+
   var TRACK_DEFS = [
-    // [title, artist, colourA, colourB, initials]
-    ["Dive", "Olivia Dean", "#1379F9", "#0a4d9e", "Di"],
-    ["The Hardest Part", "Olivia Dean", "#EB5297", "#a12c5e", "HP"],
-    ["River", "Leon Bridges", "#F59110", "#9c5c07", "Rv"],
-    ["Ok Love You Bye", "Olivia Dean", "#9FCC39", "#5d8a1d", "Ok"],
-    ["No Confusion", "Ezra Collective ft. Kojey Radical", "#9369BF", "#5b3a80", "NC"],
-    ["Be My Own Boyfriend", "Olivia Dean", "#EB5297", "#6e1f45", "BM"],
-    ["What Am I Gonna Do On Sundays?", "Olivia Dean", "#1379F9", "#083a75", "Su"],
-    ["Process", "Sampha", "#3b3b98", "#1d1d52", "Pr"],
-    ["Touching Toes", "Olivia Dean", "#F59110", "#7a4705", "TT"],
-    ["UFO", "Olivia Dean", "#9369BF", "#41255e", "UFO"],
-    ["Angel", "SAULT", "#22223b", "#4a4e69", "An"],
-    ["Time", "Olivia Dean", "#9FCC39", "#46650f", "Ti"],
-    ["Free Mind", "Tems", "#c9184a", "#590d22", "FM"],
-    ["Echo", "Olivia Dean", "#1379F9", "#065a60", "Ec"],
-    ["Wildfires", "SAULT", "#bc4749", "#5f2122", "Wf"],
-    ["Ladies Room", "Olivia Dean", "#EB5297", "#7d244c", "LR"],
-    ["Plastic 100°C", "Sampha", "#457b9d", "#1d3557", "P1"],
-    ["Carmen", "Olivia Dean", "#F59110", "#8a520a", "Ca"],
-    ["Getting Older", "Jordan Rakei", "#2a9d8f", "#14524b", "GO"],
-    ["Messy", "Olivia Dean", "#9369BF", "#4c2a6e", "Me"],
-    ["Borderline", "Cleo Sol", "#e9c46a", "#9c7a1e", "Bo"],
-    ["Danger", "Olivia Dean", "#d90429", "#6e0315", "Da"],
-    ["Sunflower", "Tom Misch ft. John Mayer", "#f4a261", "#a35c1d", "Sf"],
-    ["Slowly", "Olivia Dean", "#5e60ce", "#2b2d6e", "Sl"]
+    // [rank, id, title, artist]
+    [1, "1TZgdopOZCUxpS5bp1i0Zz", "The Art of Loving (Intro)", "Olivia Dean"],
+    [5, "7qEiBWlztvDFrILdizFULx", "Nice To Each Other", "Olivia Dean"],
+    [10, "2dmBAIjIfisvCG7G9YEh0g", "Lady Lady", "Olivia Dean"],
+    [20, "15yaPgTazHHemSnHYYl8HO", "Close Up", "Olivia Dean"],
+    [40, "6sGIMrtIzQjdzNndVxe397", "So Easy (To Fall In Love)", "Olivia Dean"],
+    [60, "3Vd4fHzwS6pBS3muymjiDi", "Let Alone The One You Love", "Olivia Dean"],
+    [80, "0mYXRQpTGjaLJt1l9MY4ps", "Man I Need", "Olivia Dean"],
+    [100, "28HadeGsalBfbVfMEkCcF7", "Something Inbetween", "Olivia Dean"]
   ];
 
-  // Ranks are sparse past 20 so every log rank the mosaic samples
-  // (1, 5, 10, 20, 40, 60, 80, 100) exists in the fixture.
-  var RANKS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 40, 60, 80, 100];
-
-  var TRACKS = TRACK_DEFS.map(function (d, i) {
-    var id = "FxTrk" + ("0000" + i).slice(-4) + "FixtureOnly00";
+  var TRACKS = TRACK_DEFS.map(function (d) {
     return {
-      rank: RANKS[i],
-      id: id,
-      title: d[0],
-      artist: d[1],
-      image_url: artURI(d[2], d[3], d[4]),
-      spotify_url: "https://open.spotify.com/track/" + id
+      rank: d[0],
+      id: d[1],
+      title: d[2],
+      artist: d[3],
+      image_url: ALBUM_ART,
+      spotify_url: "https://open.spotify.com/track/" + d[1],
+      album_url: ALBUM_URL
     };
   });
 
   var BUILD_RESULT = {
-    playlist_id: "5nIcEhMnLpQzVwXyRtK9Jd",
-    playlist_url: "https://open.spotify.com/playlist/5nIcEhMnLpQzVwXyRtK9Jd",
-    track_count: 214,
+    playlist_id: "1ENaxMZvNmHgGxqb2OkrUg",
+    playlist_url: "https://open.spotify.com/playlist/1ENaxMZvNmHgGxqb2OkrUg",
+    track_count: 841,
     added_count: 100,
     pool_size: 8412,
     tracks: TRACKS
