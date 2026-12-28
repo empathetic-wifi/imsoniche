@@ -316,7 +316,6 @@
     loadingDone = true;
     clearLoadTimers();
     $("loader").hidden = true;
-    $("loading-skip").hidden = true;
     $("loading-lcd").hidden = true;
     $("loading-failed").hidden = false;
   }
@@ -324,13 +323,11 @@
   // Restore the loading view's normal furniture for the next build.
   function resetLoading() {
     $("loader").hidden = false;
-    $("loading-skip").hidden = false;
     $("loading-lcd").hidden = false;
     $("loading-failed").hidden = true;
   }
 
-  $("loading-back").addEventListener("click", function (e) {
-    e.stopPropagation(); // not a "tap to skip" — that handler sits on the view
+  $("loading-back").addEventListener("click", function () {
     showView("landing");
   });
 
@@ -368,12 +365,6 @@
       }).catch(function () { failLoading(); });
     }
   }
-
-  views.loading.addEventListener("click", function () {
-    // Skippable: in mock mode jump the queue; result arrives when ready.
-    if (pendingResult) finishLoading();
-    else loadTimers.push(setTimeout(finishLoading, 50));
-  });
 
   function pickArtist(artist) { startBuild(artist); }
 
