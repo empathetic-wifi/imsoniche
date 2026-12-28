@@ -11,12 +11,15 @@
 // account — the 20-track "olivia dean is so niche" — with all 20 of
 // its tracks verbatim: real titles, artist credits, durations and
 // track IDs, pulled from the playlist itself, so mock mode demos
-// against the same data prod serves. Two fields the earlier fixture
-// shape carried are NOT real here: the Spotify connector's playlist
-// payload includes no album artwork or album fields, so image_url
-// falls back to generated cover art (data URIs, as the other fixture
-// data uses) and album_url is omitted rather than invented. (The
-// other picker artists keep generated data throughout.)
+// against the same data prod serves. Each track's image_url is its
+// real album artwork (640px, i.scdn.co), sourced per track from the
+// track's public Spotify embed page — the connector's playlist
+// payload carries no artwork, so it couldn't come from there. One
+// field the earlier fixture shape carried is NOT real here:
+// album_url is omitted rather than invented, because the connector
+// payload includes no album fields. (The other picker artists keep
+// generated data throughout — their fixture artist IDs are not real
+// Spotify IDs, so no real artist image exists to source for them.)
 (function () {
   function artURI(c1, c2, label) {
     var svg =
@@ -84,31 +87,31 @@
 
   // The fixture build's track units: all 20 tracks of the real
   // "olivia dean is so niche" playlist, verbatim and in playlist
-  // order — ranks 1-20. Titles, artist credits, durations and
-  // track IDs are the playlist's own; only the cover art is
-  // generated (see header note).
+  // order — ranks 1-20. Titles, artist credits, durations, track
+  // IDs and album artwork are all the playlist's own (see header
+  // note).
   var TRACK_DEFS = [
-    // [rank, id, title, artist, duration_ms, colourA, colourB, initials]
-    [1, "7MZHqgTVTnN6xZGYAcEEAf", "Rein Me In (with Olivia Dean)", "Sam Fender, Olivia Dean", 339410, "#1379F9", "#0a4d9e", "RM"],
-    [2, "2l7UudWZ44l1WbHx6ANod9", "Homesick (with Sam Fender)", "Noah Kahan, Sam Fender", 194416, "#EB5297", "#a12c5e", "HW"],
-    [3, "2A6953PS94eO0meHdn3GvO", "Home (feat. Sinéad Harnett)", "Rudimental, Sinéad Harnett", 232440, "#F59110", "#9c5c07", "HF"],
-    [4, "5Jpz4nv8nA6FIYO5gEyQa2", "Alibi (feat. Rudimental)", "Ella Henderson, Rudimental", 184852, "#9FCC39", "#5d8a1d", "AF"],
-    [5, "1gOUAjr6zodAKzK8MKcyEl", "Gone For The Night (feat. Liam Bailey, BackRoad Gee, Scrufizzer & Shakes)", "Disrupta, Rudimental, Liam Bailey, BackRoad Gee, Scrufizzer, Shakes", 138191, "#9369BF", "#5b3a80", "GF"],
-    [6, "1i4AhNGD2x7pMRm0GPpYxg", "Bloodstream", "Ed Sheeran, Rudimental", 308876, "#3b3b98", "#1d1d52", "B"],
-    [7, "3y2n5NK00MY4S67NxAJjsV", "Be Somebody", "James Vincent McMorrow, Rudimental", 224826, "#1379F9", "#0a4d9e", "BS"],
-    [8, "24Hzd4FPhz0HPx9jhM9cap", "Something About You (with Rudimental)", "Elderbrook, Rudimental", 203200, "#EB5297", "#a12c5e", "SA"],
-    [9, "10HXM2zzCeHj9KSQcbNA19", "Part 1", "Ezra Collective", 44666, "#F59110", "#9c5c07", "P"],
-    [10, "39QDO1CMwXHDPdw8cjJpTi", "Beto’s Horns - Ezra Collective remix", "Fred again.., CA7RIEL & Paco Amoroso, Ezra Collective", 289927, "#9FCC39", "#5d8a1d", "BS"],
-    [11, "4mkIH8ixbQ7cpOvhzEL7jc", "Dear Jean", "Loyle Carner", 103340, "#9369BF", "#5b3a80", "DJ"],
-    [12, "2Yk44lQXJDw9jySBTOB0Ag", "Take It Slow (feat. Loyle Carner)", "ENNY, Loyle Carner", 221250, "#3b3b98", "#1d1d52", "TI"],
-    [13, "5Jwh9paNfKbgeVxVv5cCQp", "I Wonder Why", "Joesef, Loyle Carner", 228347, "#1379F9", "#0a4d9e", "IW"],
-    [14, "7c9T1m1RrtAWopKQVvFC3D", "Let It Go", "Erick the Architect, Loyle Carner, FARR", 223641, "#EB5297", "#a12c5e", "LI"],
-    [15, "5KmNFz2Ve8ITrTMvAcJOsw", "When a Man Cries", "Leon Bridges", 231960, "#F59110", "#9c5c07", "WA"],
-    [16, "01psXbOBykOM12RHATPCjr", "Doris", "Khruangbin, Leon Bridges", 230137, "#9FCC39", "#5d8a1d", "D"],
-    [17, "3V0nnQhqvbE3JmiDdnzQFQ", "July (feat. Leon Bridges)", "Noah Cyrus, Leon Bridges", 152280, "#9369BF", "#5b3a80", "JF"],
-    [18, "4CXYAsd8WrVbxvbJ4k22gy", "Strange & Beautiful (I'll Put a Spell On You) - From KCRW.Presents", "Aqualung", 231880, "#3b3b98", "#1d1d52", "SB"],
-    [19, "5qJ21fDnM8aChMsKPa2Ug3", "Drumline", "El Michels Affair", 99694, "#1379F9", "#0a4d9e", "D"],
-    [20, "4uEj2xWQGQtaHJCCLIVu8e", "Intro", "El Michels Affair meets Liam Bailey, El Michels Affair, Liam Bailey", 21842, "#EB5297", "#a12c5e", "I"]
+    // [rank, id, title, artist, duration_ms, image_url]
+    [1, "7MZHqgTVTnN6xZGYAcEEAf", "Rein Me In (with Olivia Dean)", "Sam Fender, Olivia Dean", 339410, "https://i.scdn.co/image/ab67616d0000b273ae318205b51b71541a2df121"],
+    [2, "2l7UudWZ44l1WbHx6ANod9", "Homesick (with Sam Fender)", "Noah Kahan, Sam Fender", 194416, "https://i.scdn.co/image/ab67616d0000b273a563e20c321b2a23dd4e8a75"],
+    [3, "2A6953PS94eO0meHdn3GvO", "Home (feat. Sinéad Harnett)", "Rudimental, Sinéad Harnett", 232440, "https://i.scdn.co/image/ab67616d0000b2738d879f108f3ef1b2086c67e8"],
+    [4, "5Jpz4nv8nA6FIYO5gEyQa2", "Alibi (feat. Rudimental)", "Ella Henderson, Rudimental", 184852, "https://i.scdn.co/image/ab67616d0000b27331ed6460c3b1b81e0df5b293"],
+    [5, "1gOUAjr6zodAKzK8MKcyEl", "Gone For The Night (feat. Liam Bailey, BackRoad Gee, Scrufizzer & Shakes)", "Disrupta, Rudimental, Liam Bailey, BackRoad Gee, Scrufizzer, Shakes", 138191, "https://i.scdn.co/image/ab67616d0000b273e4d1ab6620c7e2275990d040"],
+    [6, "1i4AhNGD2x7pMRm0GPpYxg", "Bloodstream", "Ed Sheeran, Rudimental", 308876, "https://i.scdn.co/image/ab67616d0000b2733dc1ad51381cfbb9800bced8"],
+    [7, "3y2n5NK00MY4S67NxAJjsV", "Be Somebody", "James Vincent McMorrow, Rudimental", 224826, "https://i.scdn.co/image/ab67616d0000b273e46e5480c768532f18fc8163"],
+    [8, "24Hzd4FPhz0HPx9jhM9cap", "Something About You (with Rudimental)", "Elderbrook, Rudimental", 203200, "https://i.scdn.co/image/ab67616d0000b2738fc22e97e0d1f3edcbe5b8d1"],
+    [9, "10HXM2zzCeHj9KSQcbNA19", "Part 1", "Ezra Collective", 44666, "https://i.scdn.co/image/ab67616d0000b2736d02e8be17bfe4eb4afb2141"],
+    [10, "39QDO1CMwXHDPdw8cjJpTi", "Beto’s Horns - Ezra Collective remix", "Fred again.., CA7RIEL & Paco Amoroso, Ezra Collective", 289927, "https://i.scdn.co/image/ab67616d0000b273c973bb322768e709517dcc63"],
+    [11, "4mkIH8ixbQ7cpOvhzEL7jc", "Dear Jean", "Loyle Carner", 103340, "https://i.scdn.co/image/ab67616d0000b273b8fc4ee31953f1133106d64a"],
+    [12, "2Yk44lQXJDw9jySBTOB0Ag", "Take It Slow (feat. Loyle Carner)", "ENNY, Loyle Carner", 221250, "https://i.scdn.co/image/ab67616d0000b273902d60d5abea1937e2a5ee2a"],
+    [13, "5Jwh9paNfKbgeVxVv5cCQp", "I Wonder Why", "Joesef, Loyle Carner", 228347, "https://i.scdn.co/image/ab67616d0000b273db6f7c20d3a52b0d21eb74df"],
+    [14, "7c9T1m1RrtAWopKQVvFC3D", "Let It Go", "Erick the Architect, Loyle Carner, FARR", 223641, "https://i.scdn.co/image/ab67616d0000b273f04680d7119c4fea3e23cc95"],
+    [15, "5KmNFz2Ve8ITrTMvAcJOsw", "When a Man Cries", "Leon Bridges", 231960, "https://i.scdn.co/image/ab67616d0000b273f48c6b7df709454b5785253e"],
+    [16, "01psXbOBykOM12RHATPCjr", "Doris", "Khruangbin, Leon Bridges", 230137, "https://i.scdn.co/image/ab67616d0000b27328e12bc569f20d9f8ebff84c"],
+    [17, "3V0nnQhqvbE3JmiDdnzQFQ", "July (feat. Leon Bridges)", "Noah Cyrus, Leon Bridges", 152280, "https://i.scdn.co/image/ab67616d0000b273acebb58ea70a6e5ff1c4d261"],
+    [18, "4CXYAsd8WrVbxvbJ4k22gy", "Strange & Beautiful (I'll Put a Spell On You) - From KCRW.Presents", "Aqualung", 231880, "https://i.scdn.co/image/ab67616d0000b273ad68577970b2ceaaad7001c7"],
+    [19, "5qJ21fDnM8aChMsKPa2Ug3", "Drumline", "El Michels Affair", 99694, "https://i.scdn.co/image/ab67616d0000b273254dcee8f3101eb71c2b6264"],
+    [20, "4uEj2xWQGQtaHJCCLIVu8e", "Intro", "El Michels Affair meets Liam Bailey, El Michels Affair, Liam Bailey", 21842, "https://i.scdn.co/image/ab67616d0000b273b75a3d1dd00a9e96b9ae3a28"]
   ];
 
   var TRACKS = TRACK_DEFS.map(function (d) {
@@ -118,7 +121,7 @@
       title: d[2],
       artist: d[3],
       duration_ms: d[4],
-      image_url: artURI(d[5], d[6], d[7]),
+      image_url: d[5],
       spotify_url: "https://open.spotify.com/track/" + d[1]
     };
   });
