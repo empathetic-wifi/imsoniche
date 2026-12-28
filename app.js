@@ -149,6 +149,36 @@
   var picker = $("picker");
   var debounce = null;
   var currentArtists = [];
+  // The highlighted ("hot") row, as an index into currentArtists.
+  // renderPicker owns it: every render resets it to the first row,
+  // mouseenter and the arrow keys move it through setHot() — the one
+  // place the .is-hot class, aria-selected and the input's
+  // aria-activedescendant change. Enter and the dig button pick the
+  // hot artist, so keyboard, mouse and button all agree.
+  var hotIndex = -1;
+
+  function setHot(i, scroll) {
+    var rows = picker.querySelectorAll(".picker__row");
+    if (!rows.length) {
+      hotIndex = -1;
+      searchInput.removeAttribute("aria-activedescendant");
+      return;
+    }
+    hotIndex = ((i % rows.length) + rows.length) % rows.length; // wraps both ends
+    rows.forEach(function (r, j) {
+      var hot = j === hotIndex;
+      r.classList.toggle("is-hot", hot);
+      r.setAttribute("aria-selected", hot ? "true" : "false");
+    });
+    searchInput.setAttribute("aria-activedescendant", rows[hotIndex].id);
+    // Keyboard only: the mouse is already looking at its row.
+    if (scroll) rows[hotIndex].scrollIntoView({ block: "nearest" });
+  }
+
+  function hotArtist() {
+    return (hotIndex >= 0 && hotIndex < currentArtists.length)
+      ? currentArtists[hotIndex] : null;
+  }
 
   function fmt(n) { return n >= 1000 ? (n / 1000).toFixed(n >= 10000 ? 0 : 1).replace(/\.0$/, "") + "k" : "" + n; }
   function fmtFull(n) { return n.toLocaleString("en-US"); }
@@ -156,11 +186,19 @@
   function renderPicker(artists) {
     currentArtists = artists;
     picker.innerHTML = "";
-    if (!artists.length) { picker.hidden = true; searchInput.setAttribute("aria-expanded", "false"); return; }
+    if (!artists.length) {
+      hotIndex = -1;
+      searchInput.removeAttribute("aria-activedescendant");
+      picker.hidden = true;
+      searchInput.setAttribute("aria-expanded", "false");
+      return;
+    }
     artists.forEach(function (a, i) {
       var li = document.createElement("li");
       li.className = "picker__row";
+      li.id = "picker-row-" + i;
       li.setAttribute("role", "option");
+      li.setAttribute("aria-selected", "false");
       // Artists with no Spotify image get the note mark instead of
       // a broken src="null" image.
       var img = a.image_url
@@ -185,13 +223,10 @@
         aLink.addEventListener("click", function (e) { e.stopPropagation(); });
       }
       li.addEventListener("click", function () { pickArtist(a); });
-      li.addEventListener("mouseenter", function () {
-        picker.querySelectorAll(".picker__row").forEach(function (r) { r.classList.remove("is-hot"); });
-        li.classList.add("is-hot");
-      });
-      if (i === 0) li.classList.add("is-hot");
+      li.addEventListener("mouseenter", function () { setHot(i); });
       picker.appendChild(li);
     });
+    setHot(0); // every render starts with the first row hot
     picker.hidden = false;
     searchInput.setAttribute("aria-expanded", "true");
   }
@@ -235,14 +270,21 @@
     debounce = setTimeout(function () { runSearch(q); }, SEARCH_DEBOUNCE_MS);
   });
   searchInput.addEventListener("keydown", function (e) {
-    if (e.key === "Enter" && currentArtists.length) pickArtist(currentArtists[0]);
+    // Arrow keys move the hot row (focus stays in the input; the
+    // rows are reached through aria-activedescendant). preventDefault
+    // keeps the text cursor from jumping to the start/end of the query.
+    if ((e.key === "ArrowDown" || e.key === "ArrowUp") && !picker.hidden && currentArtists.length) {
+      e.preventDefault();
+      setHot(hotIndex + (e.key === "ArrowDown" ? 1 : -1), true);
+    }
+    if (e.key === "Enter" && hotArtist()) pickArtist(hotArtist());
     if (e.key === "Escape") { cancelSearch(); renderPicker([]); }
   });
   document.addEventListener("click", function (e) {
     if (!e.target.closest(".searchwrap")) { cancelSearch(); renderPicker([]); }
   });
   $("search-go").addEventListener("click", function () {
-    if (currentArtists.length) pickArtist(currentArtists[0]);
+    if (hotArtist()) pickArtist(hotArtist());
     else runSearch(searchInput.value);
   });
 
