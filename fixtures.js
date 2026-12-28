@@ -17,9 +17,12 @@
 // payload carries no artwork, so it couldn't come from there. One
 // field the earlier fixture shape carried is NOT real here:
 // album_url is omitted rather than invented, because the connector
-// payload includes no album fields. (The other picker artists keep
-// generated data throughout — their fixture artist IDs are not real
-// Spotify IDs, so no real artist image exists to source for them.)
+// payload includes no album fields. (The three Olivia picker
+// artists likewise carry their real Spotify artist IDs and images,
+// sourced per artist from the artist's public embed page. The two
+// Dean picker artists keep generated data throughout — their
+// fixture artist IDs are not real Spotify IDs, so no real artist
+// image exists to source for them.)
 (function () {
   function artURI(c1, c2, label) {
     var svg =
@@ -48,17 +51,17 @@
       genres: ["uk soul", "neo soul", "alt pop"]
     },
     {
-      id: "00xJc2kYpzQlVnHfEaRtS2",
+      id: "1McMsnEElThX1knmY4oliG",
       name: "Olivia Rodrigo",
-      image_url: artURI("#9369BF", "#5b3a80", "OR"),
+      image_url: "https://i.scdn.co/image/ab6761610000e5ebb14eb4dcfd2f3858bed06e44",
       followers: 41220877,
       popularity: 91,
       genres: ["pop", "alt pop"]
     },
     {
-      id: "00xJc2kYpzQlVnHfEaRtS3",
+      id: "4BoRxUdrcgbbq1rxJvvhg9",
       name: "Olivia Newton-John",
-      image_url: artURI("#EB5297", "#a12c5e", "ON"),
+      image_url: "https://i.scdn.co/image/1d79d76e9f3d51972ea43e8b4542dcee7f76a8b2",
       followers: 1983402,
       popularity: 68,
       genres: ["soft rock", "adult contemporary"]
