@@ -8,8 +8,9 @@ artist, get a public Spotify playlist of that artist's universe —
 ## Stack
 
 Vanilla HTML/CSS/JS. No framework, no build step, no npm
-dependencies — the surface is two views plus a loading screen, a
-search box, Spotify embed iframes, and a track-unit mosaic, none of
+dependencies — the surface is three views (landing, loading,
+result), a search box, Spotify embed iframes, and a track-unit
+mosaic, none of
 which earn a toolchain. Files are served as-is:
 
 | File         | What it is |
@@ -17,7 +18,7 @@ which earn a toolchain. Files are served as-is:
 | `index.html` | All three views (landing, loading, result) in one page |
 | `styles.css` | All styling, including the config-driven panel colours |
 | `app.js`     | View state machine, picker, loading sequence, mosaic |
-| `config.js`  | Runtime config: style kit, API base, mock mode, fake-door content |
+| `config.js`  | Runtime config: style kit, API base, mock mode, recent picks |
 | `fixtures.js`| Mock data shaped exactly like the backend contracts |
 
 ## Run locally
@@ -27,9 +28,10 @@ python3 -m http.server 8000
 # open http://localhost:8000
 ```
 
-Mock mode is on by default (`mock_mode: true` in `config.js`), so the
+Mock mode ships off (`mock_mode: false` in `config.js`): as shipped,
+the page talks to the live API. Flip `mock_mode` to `true` and the
 full flow — search "olivia", pick Olivia Dean, loading screen, result
-with track-unit mosaic — works with no backend.
+with track-unit mosaic — runs on fixtures with no backend.
 
 ## Config reference (`config.js`)
 
@@ -62,9 +64,9 @@ change one value in `THEME`** — no CSS or HTML change.
 
 | Key                        | Meaning |
 | -------------------------- | ------- |
-| `api_base_url`             | Backend base URL (placeholder until the API is deployed) |
+| `api_base_url`             | Base URL of the deployed playlist backend API (API Gateway, playlist stack, us-east-1) |
 | `mock_mode`                | `true` = fixtures, `false` = live API |
-| `recent_pick_playlist_ids` | The 4 fake-door recent-pick playlist IDs (placeholders) |
+| `recent_pick_playlist_ids` | Sam's four published 20-track `<artist> is so niche` playlists, rendered as landing embed cards |
 | `recent_pick_titles`       | Card titles for the recent picks, same order |
 | `log_ranks`                | Ranks sampled for the track-unit mosaic: `[1, 5, 10, 20, 40, 60, 80, 100]` for builds of 100+ tracks; smaller builds scale the same log spread into their range, so the mosaic always shows eight units |
 
@@ -94,13 +96,19 @@ POST {api_base_url}/universes        { "artist_id": "<spotify id>" }
      -> accepted; build proceeds asynchronously
 
 GET  {api_base_url}/universes/{artist_id}
-     -> { status: "queued" | "building" | "scoring" | "done",
-          stage_text?: string,
-          result?: { playlist_id, playlist_url, track_count,
-                     added_count,
-                     tracks: [{ rank, id, title, artist, image_url,
-                                 spotify_url }] } }
+     -> flat payload: { status: "queued" | "building" | "scoring"
+                        | "done" | "failed",
+                        playlist_id, playlist_url, track_count,
+                        added_count, updated_at,
+                        tracks?: [{ rank, id, title, artist,
+                                    image_url, spotify_url }] }
 ```
+
+There is no nested `result` object: on `done` the payload itself is
+the result the result view consumes. A `failed` status ends the
+build and the loading view shows its failure state. The backend
+sends no `stage_text`; the loading LCD derives its stage text from
+the status value.
 
 `spotify_url` is used for the per-item Spotify links (picker rows,
 result track units). When it is absent the frontend falls back to
@@ -109,17 +117,17 @@ item's `id`, so links work against older payloads too.
 
 Spotify embeds use `https://open.spotify.com/embed/playlist/<id>`.
 
-## Backend gaps (required before live mode)
+## Backend
 
-1. **No status endpoint exists yet.** `GET /universes/{artist_id}`
-   above is the contract the frontend polls; the backend currently
-   has no way to report build progress or completion.
-2. **The build result must include the ranked track list with cover
-   art** (`tracks: [{ rank, title, artist, image_url }]`). The
-   result view's track-unit mosaic samples eight units from that
-   list — ranks 1/5/10/20/40/60/80/100 for builds of 100+ tracks,
-   the same log spread scaled into the build's range for smaller
-   ones; without it there is nothing to show but the embed.
+Live mode runs against the deployed playlist backend
+(`empathetic-wifi/playlist`). The status endpoint above is the poll
+the loading view runs during a build: it reports build progress
+through the status values, and the `done` payload carries the full
+result — playlist ID and URL, track counts, and the ranked track
+list with cover art. The result view's track-unit mosaic samples
+eight units from that list: ranks 1/5/10/20/40/60/80/100 for builds
+of 100+ tracks, the same log spread scaled into the build's range
+for smaller ones.
 
 ## Design notes
 
@@ -132,7 +140,7 @@ Spotify embeds use `https://open.spotify.com/embed/playlist/<id>`.
   campaign's Helvetica poster type (`--font-b`).
 - The result mosaic is a constellation of track units in the same
   mixed-up arrangement — ranking is data, never shown as numbers or
-  order. Each unit is artwork first — the full square cover inset
+  order; unit size varies loosely with relevance. Each unit is artwork first — the full square cover inset
   in the iTunes CD disc (the `.disc` treatment from Sam's
   Early-2000s iTunes design-system Space, scaled to slot size) —
   then all text below it: the title in bold, the artist in regular
