@@ -47,12 +47,12 @@ window.IMSONICHE_CONFIG = {
   // false -> app.js calls the live API described in README.md.
   mock_mode: false,
 
-  // "Recent picks" on the landing view: five Spotify playlist
+  // "Recent picks" on the landing view: four Spotify playlist
   // IDs rendered as embed cards. These are Sam's own 20-track
   // "<artist> is so niche" playlists, distilled from his universe
-  // playlists (connections only, no seed discography).
+  // playlists (connections only, no seed discography). Olivia Dean
+  // is deliberately not a landing pick — she is the search demo.
   recent_pick_playlist_ids: [
-    "0J65xzhqanipMJoSMGl0V1", // olivia dean is so niche
     "1pbGwONa2F9zJBhGVHgp4K", // hiatus kaiyote is so niche
     "1PW4fFsV6UsucmfTDjQfVk", // cocteau twins is so niche
     "1TTcA1ojZHyHVAuBR39HWj", // ella more is so niche
@@ -61,7 +61,6 @@ window.IMSONICHE_CONFIG = {
   // Card titles shown above each recent-pick embed, in the same
   // order as the IDs above.
   recent_pick_titles: [
-    "olivia dean is so niche",
     "hiatus kaiyote is so niche",
     "cocteau twins is so niche",
     "ella more is so niche",
