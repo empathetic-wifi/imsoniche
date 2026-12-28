@@ -176,7 +176,15 @@
 </section>
 
 <script src="config.js"></script>
-<script src="fixtures.js"></script>
+<!-- Mock data (fixtures.js) is not part of this repo or the deployed
+     site: it lives in private S3 and is pulled beside this page for
+     local demos (see README, "Run locally"). It loads in mock mode
+     only; live mode never requests it. -->
+<script>
+  if (window.IMSONICHE_CONFIG && window.IMSONICHE_CONFIG.mock_mode) {
+    document.write('<script src="fixtures.js"><\/script>');
+  }
+</script>
 <script src="app.js"></script>
 </body>
 </html>
