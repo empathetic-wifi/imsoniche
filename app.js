@@ -378,36 +378,78 @@
   function pickArtist(artist) { startBuild(artist); }
 
   // ---------------------------------------------------------------- result
-  // Track slots: fixed positions/sizes (styles.css .slot-*). Tracks
-  // are assigned to slots in a mixed-up (non-rank) order. Each slot
-  // is a unit — title above, full square artwork centred, artist
-  // below with a Spotify icon link — per Sam's design and Spotify's
-  // artwork rules: art kept in its original form (never cropped,
-  // never overlaid), units never overlap the artwork.
-  var SLOT_ORDER = [10, 1, 40, 5, 100, 20, 80, 60]; // rank placed in slot i
+  // Track slots: fixed positions/sizes (styles.css .slot-*). The
+  // mosaic always shows eight units, whatever the build size: the
+  // sampled ranks are the classic log spread (config log_ranks)
+  // for builds of 100+ tracks, and the same log-style spread scaled
+  // into the available range for smaller builds (sampledRanks).
+  // Tracks are assigned to slots in a mixed-up (non-rank) order.
+  // Each slot is a unit — artwork first, then all text below it:
+  // title in bold, artist in regular weight with a Spotify icon
+  // link. The artwork sits as a square inset inside the iTunes CD
+  // disc (the .disc treatment from Sam's Early-2000s iTunes
+  // design-system Space: silver radial-gradient disc, #98a2af
+  // rim); the disc frames the cover without cropping or covering
+  // it — per Sam's design and Spotify's artwork rules: art kept in
+  // its original form, units never overlap the artwork.
+  var CLASSIC_RANKS = [1, 5, 10, 20, 40, 60, 80, 100];
+  var SLOT_PERM = [2, 0, 4, 1, 7, 3, 6, 5]; // slot i takes sampled rank SLOT_PERM[i]
   var SLOT_SIZES = [150, 185, 140, 165, 120, 150, 130, 145]; // px, loosely by relevance
+  var COVER_RATIO = 0.64; // square cover inset as a fraction of the disc
+
+  // Eight distinct ranks, log-spread across 1..n. The classic
+  // spread is defined on 1..100; each classic rank's position in
+  // log space (ln(rank)/ln(100)) is re-exponentiated against
+  // ln(n), so a smaller build samples the same shape of spread
+  // inside its own range — always including rank 1 and rank n.
+  // (For n=20 this yields 1, 3, 4, 7, 11, 14, 17, 20.)
+  function sampledRanks(n) {
+    var classic = (CFG.log_ranks && CFG.log_ranks.length) ? CFG.log_ranks : CLASSIC_RANKS;
+    var top = classic[classic.length - 1];
+    if (n >= top) return classic.slice();
+    if (n <= classic.length) {
+      var all = [];
+      for (var k = 1; k <= n; k++) all.push(k);
+      return all;
+    }
+    var ranks = classic.map(function (r) {
+      return Math.max(1, Math.round(Math.pow(n, Math.log(r) / Math.log(top))));
+    });
+    // Rounding can collide at small n: nudge duplicates upward so
+    // the eight stay distinct, then pin the last rank to n.
+    for (var i = 1; i < ranks.length; i++) {
+      if (ranks[i] <= ranks[i - 1]) ranks[i] = ranks[i - 1] + 1;
+    }
+    ranks[ranks.length - 1] = n;
+    return ranks;
+  }
 
   function renderResult(artist, result) {
     $("hero-embed").src = "https://open.spotify.com/embed/playlist/" + result.playlist_id;
     $("hero-link").href = result.playlist_url;
 
+    var tracks = result.tracks || [];
     var byRank = {};
-    (result.tracks || []).forEach(function (t) { byRank[t.rank] = t; });
+    tracks.forEach(function (t) { byRank[t.rank] = t; });
 
     var mosaic = $("mosaic");
     mosaic.innerHTML = "";
-    SLOT_ORDER.forEach(function (rank, i) {
-      var t = byRank[rank];
+    var ranks = sampledRanks(tracks.length || result.track_count || 0);
+    SLOT_PERM.forEach(function (ri, i) {
+      var t = byRank[ranks[ri]];
       if (!t) return;
       var tUrl = spotifyItemUrl("track", t);
       var slot = document.createElement("div");
       slot.className = "track-slot slot-" + i;
       var size = SLOT_SIZES[i];
+      var cover = Math.round(size * COVER_RATIO);
       slot.style.width = size + "px";
       slot.innerHTML =
-        '<span class="track-title"><b></b></span>' +
         '<a class="track-art" target="_blank" rel="noopener">' +
-          '<img alt="" style="width:' + size + "px;height:" + size + 'px"></a>' +
+          '<span class="track-disc" style="width:' + size + "px;height:" + size + 'px">' +
+            '<span class="track-inset" style="width:' + cover + "px;height:" + cover + 'px"></span>' +
+            '<img class="track-cover" alt="" style="width:' + cover + "px;height:" + cover + 'px"></span></a>' +
+        '<span class="track-title"><b></b></span>' +
         '<span class="track-meta"><span class="track-artist"></span>' +
           '<a class="track-spotify" target="_blank" rel="noopener">' +
             '<img src="assets/spotify-icon-white.png" alt="" width="24" height="24"></a></span>';
@@ -420,7 +462,11 @@
       // visible text wraps/clamps in a narrow slot.
       titleEl.title = t.title;
       artistEl.title = t.artist;
-      slot.querySelector(".track-art img").src = t.image_url;
+      // No cover art: the disc keeps the same geometry — circle
+      // with a bare metal square inset — and the img stays hidden.
+      var coverImg = slot.querySelector(".track-cover");
+      if (t.image_url) coverImg.src = t.image_url;
+      else coverImg.hidden = true;
       if (tUrl) {
         slot.querySelector(".track-art").href = tUrl;
         var iconLink = slot.querySelector(".track-spotify");

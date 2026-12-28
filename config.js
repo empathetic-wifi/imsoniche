@@ -68,6 +68,9 @@ window.IMSONICHE_CONFIG = {
   ],
 
   // The result view samples the ranked track list at these ranks
-  // (log-spaced) to build its 8-unit track mosaic.
+  // (log-spaced) to build its 8-unit track mosaic. Builds smaller
+  // than 100 tracks scale the same log spread into their own range
+  // (see sampledRanks in app.js), so the mosaic always shows eight
+  // units.
   log_ranks: [1, 5, 10, 20, 40, 60, 80, 100]
 };
