@@ -1,9 +1,10 @@
 // imsoniche — mock data for mock_mode (see config.js).
 //
 // Shapes match the backend contracts in README.md exactly:
-//   search -> { artists: [{ id, name, image_url, followers, popularity, genres }] }
+//   search -> { artists: [{ id, name, image_url, spotify_url,
+//                           followers, popularity, genres }] }
 //   build  -> { playlist_id, playlist_url, track_count, added_count,
-//               tracks: [{ rank, title, artist, image_url }] }
+//               tracks: [{ rank, id, title, artist, image_url, spotify_url }] }
 //
 // Cover art is generated inline SVG (data URIs) — no external images.
 (function () {
@@ -65,6 +66,10 @@
     }
   ];
 
+  ARTISTS.forEach(function (a) {
+    a.spotify_url = "https://open.spotify.com/artist/" + a.id;
+  });
+
   // Ranked universe for the Olivia Dean fixture build: her own songs
   // plus the credits graph around her (producers, collaborators,
   // sample sources, adjacent voices). 24 tracks, ranks sparse past
@@ -102,11 +107,14 @@
   var RANKS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 40, 60, 80, 100];
 
   var TRACKS = TRACK_DEFS.map(function (d, i) {
+    var id = "FxTrk" + ("0000" + i).slice(-4) + "FixtureOnly00";
     return {
       rank: RANKS[i],
+      id: id,
       title: d[0],
       artist: d[1],
-      image_url: artURI(d[2], d[3], d[4])
+      image_url: artURI(d[2], d[3], d[4]),
+      spotify_url: "https://open.spotify.com/track/" + id
     };
   });
 

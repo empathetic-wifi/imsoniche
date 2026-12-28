@@ -52,6 +52,15 @@
       <ul class="picker" id="picker" role="listbox" hidden></ul>
     </div>
 
+    <!-- Spotify attribution (Design Guidelines: Spotify metadata is
+         always accompanied by the full Spotify logo; black logo on
+         this light field — the green logo is black/white-background
+         only). Kept clear of competing elements (exclusion zone). -->
+    <p class="spotify-attribution spotify-attribution--landing">
+      <span>artists from</span>
+      <img src="assets/spotify-logo-black.png" alt="Spotify" width="96" height="26">
+    </p>
+
     <!-- Dancer: filled silhouette, white cord + white iPod. -->
     <svg class="dancer dancer--landing" viewBox="0 0 200 260" aria-hidden="true">
       <g fill="#111111">
@@ -135,6 +144,12 @@
 
   <div class="mosaic-wrap">
     <div class="mosaic" id="mosaic"></div>
+    <!-- Spotify attribution for the track metadata + artwork in the
+         mosaic: full logo, white version on this dark field, with
+         clear space around it. -->
+    <p class="spotify-attribution spotify-attribution--result">
+      <img src="assets/spotify-logo-white.png" alt="Spotify" width="96" height="26">
+    </p>
     <div class="lcd lcd--result" id="result-lcd"></div>
   </div>
 

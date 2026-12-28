@@ -65,6 +65,6 @@ window.IMSONICHE_CONFIG = {
   ],
 
   // The result view samples the ranked track list at these ranks
-  // (log-spaced) to build its 8-bubble mosaic.
+  // (log-spaced) to build its 8-unit track mosaic.
   log_ranks: [1, 5, 10, 20, 40, 60, 80, 100]
 };

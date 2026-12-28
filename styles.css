@@ -7,7 +7,7 @@
  *
  * Two type treatments, per the design:
  *   --font-a: Lucida Grande stack — early-iTunes components
- *             (search bar, picker, buttons, LCD, bubble labels).
+ *             (search bar, picker, buttons, LCD, track-unit labels).
  *   --font-b: Helvetica/Arial (Myriad-like) — campaign poster type
  *             (wordmark, subtitle, headings).
  */
@@ -154,8 +154,26 @@ body {
   cursor: pointer;
 }
 .picker__row:hover, .picker__row.is-hot { background: var(--accent-dropdown); color: #fff; }
-.picker__img { width: 42px; height: 42px; border-radius: 50%; object-fit: cover; background: #ddd; }
-.picker__name { font-size: 15px; font-weight: 700; }
+/* Spotify artwork in original form: square, 4px corner radius per
+   the Design Guidelines — never circular-cropped. */
+.picker__img { width: 42px; height: 42px; border-radius: 4px; background: #ddd; display: block; }
+.picker__name { font-size: 15px; font-weight: 700; flex: 1; min-width: 0; }
+/* Per-row Spotify icon link back to the artist on Spotify. */
+.picker__spotify { display: flex; align-items: center; flex: none; padding: 4px; }
+.picker__spotify img { display: block; }
+
+/* Spotify full-logo attribution lines (landing + result). The logo
+   keeps clear space around it — Spotify's exclusion zone. */
+.spotify-attribution {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-a);
+  font-size: 13px;
+}
+.spotify-attribution img { display: block; }
+.spotify-attribution--landing { margin: 18px 4px 0; }
+.spotify-attribution--result { justify-content: center; margin: 24px 0 16px; }
 
 /* ============================ recent picks ============================ */
 
@@ -330,64 +348,67 @@ body {
 .mosaic-wrap { max-width: 880px; margin: 0 auto; padding: 30px 24px 0; }
 .mosaic {
   position: relative;
-  height: 430px;
+  height: 770px;
   max-width: 760px;
   margin: 0 auto;
 }
 .lcd--result { max-width: 560px; margin: 8px auto 0; min-height: 20px; }
 
-/* Glossy glass bubbles (Game Center style). The cluster genuinely
- * overlaps: slots are absolutely positioned with shared edges. */
-.bubble-slot { position: absolute; }
-.bubble {
-  position: relative;
-  border-radius: 50%;
-  cursor: pointer;
-  border: 0;
-  padding: 0;
-  overflow: hidden;
-  box-shadow:
-    inset 0 -14px 24px rgba(0,0,0,0.22),
-    inset 0 10px 18px rgba(255,255,255,0.45),
-    0 8px 20px rgba(0,0,0,0.28);
-}
-.bubble::after {
-  content: "";
+/* Track units (Sam's design, Spotify-guideline form): title above,
+ * the full square artwork centred, artist below with a Spotify icon
+ * link. Artwork is never cropped, glossed, shadowed or overlapped —
+ * border-radius is 4px, the guideline radius. Slots are spaced so
+ * no unit's artwork or text touches another's. */
+.track-slot {
   position: absolute;
-  left: 16%;
-  top: 7%;
-  width: 46%;
-  height: 30%;
-  border-radius: 50%;
-  background: radial-gradient(ellipse at center, rgba(255,255,255,0.85), rgba(255,255,255,0) 70%);
-  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
 }
-.bubble img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; display: block; }
-.bubble:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
-.bubble-label {
-  position: absolute;
+.track-title {
   font-family: var(--font-a);
   font-size: 12.5px;
   line-height: 1.3;
   color: #fff;
   text-shadow: 0 1px 3px rgba(0,0,0,0.45);
-  width: 138px;
-  pointer-events: none;
+  width: 100%;
+  margin-bottom: 6px;
+  cursor: pointer;
 }
-.bubble-label b { display: block; font-size: 13.5px; }
+.track-title b { display: block; font-size: 13.5px; }
+.track-art { display: block; line-height: 0; }
+.track-art img { display: block; border-radius: 4px; }
+.track-art:focus-visible, .track-spotify:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.track-meta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  width: 100%;
+  margin-top: 6px;
+}
+.track-artist {
+  font-family: var(--font-a);
+  font-size: 12.5px;
+  line-height: 1.3;
+  color: #fff;
+  text-shadow: 0 1px 3px rgba(0,0,0,0.45);
+  cursor: pointer;
+}
+.track-spotify { display: flex; flex: none; }
+.track-spotify img { display: block; }
 
-/* Slot layout (desktop): a tight overlapping constellation. */
-.slot-0 { left: 4%;  top: 6%;  z-index: 3; }
-.slot-1 { left: 27%; top: 0%;  z-index: 5; }
-.slot-2 { left: 55%; top: 4%;  z-index: 4; }
-.slot-3 { left: 16%; top: 38%; z-index: 6; }
-.slot-4 { left: 44%; top: 34%; z-index: 7; }
-.slot-5 { left: 70%; top: 36%; z-index: 5; }
-.slot-6 { left: 30%; top: 62%; z-index: 4; }
-.slot-7 { left: 60%; top: 60%; z-index: 6; }
-.slot-0 .bubble-label, .slot-3 .bubble-label, .slot-6 .bubble-label { right: calc(100% + 2px); text-align: right; top: 38%; }
-.slot-1 .bubble-label, .slot-2 .bubble-label, .slot-4 .bubble-label,
-.slot-5 .bubble-label, .slot-7 .bubble-label { left: calc(100% + 2px); top: 38%; }
+/* Slot layout (desktop): the mosaic constellation, re-spaced so
+ * the square units (art + title + artist lines) never overlap. */
+.slot-0 { left: 2%;  top: 0; }
+.slot-1 { left: 30%; top: 15px; }
+.slot-2 { left: 64%; top: 0; }
+.slot-3 { left: 9%;  top: 280px; }
+.slot-4 { left: 43%; top: 288px; }
+.slot-5 { left: 69%; top: 280px; }
+.slot-6 { left: 24%; top: 545px; }
+.slot-7 { left: 56%; top: 552px; }
 
 /* Sunken brushed-metal button (Path A) */
 .result-actions { text-align: center; margin-top: 30px; }
@@ -415,14 +436,8 @@ body {
   .subtitle { font-size: 18px; }
   .dancer--landing { display: none; }
   .recent__grid { grid-template-columns: 1fr; }
-  .mosaic { height: 520px; transform-origin: top center; }
-  .slot-0 { left: 0%;  top: 2%; }
-  .slot-1 { left: 38%; top: 0%; }
-  .slot-2 { left: 62%; top: 16%; }
-  .slot-3 { left: 6%;  top: 30%; }
-  .slot-4 { left: 44%; top: 32%; }
-  .slot-5 { left: 58%; top: 52%; }
-  .slot-6 { left: 10%; top: 58%; }
-  .slot-7 { left: 36%; top: 74%; }
-  .bubble-label { width: 104px; font-size: 11.5px; }
+  /* Phone: units flow in a wrapping row — no absolute positioning,
+     so nothing can overlap. */
+  .mosaic { height: auto; display: flex; flex-wrap: wrap; gap: 26px 14px; justify-content: center; }
+  .track-slot { position: static; }
 }
