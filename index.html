@@ -138,6 +138,11 @@
 
 <!-- ======================= RESULT ======================= -->
 <section class="view view--result" id="view-result" hidden>
+  <!-- The result LCD leads the view: it names the playlist
+       ("<artist> is so niche · N tracks") and, on a track-title /
+       artist click, the track (see app.js renderResult). -->
+  <div class="lcd lcd--result" id="result-lcd"></div>
+
   <div class="hero">
     <div class="hero__frame">
       <iframe id="hero-embed" title="Your playlist on Spotify" width="100%" height="352"
@@ -156,7 +161,6 @@
     <p class="spotify-attribution spotify-attribution--result">
       <a href="https://open.spotify.com" target="_blank" rel="noopener" aria-label="Spotify"><img src="assets/spotify-logo-white.png" alt="Spotify" width="96" height="26"></a>
     </p>
-    <div class="lcd lcd--result" id="result-lcd"></div>
   </div>
 
   <div class="result-actions">
