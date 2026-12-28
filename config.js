@@ -1,6 +1,6 @@
 // imsoniche — runtime configuration.
-// Edit this file to point the frontend at a live backend, change the
-// fake-door content, or re-skin the panels. No build step: the values
+// Edit this file to point the frontend at a backend, change the
+// recent picks, or re-skin the panels. No build step: the values
 // below are read directly by app.js at load time.
 
 // ---------------------------------------------------------------------------
