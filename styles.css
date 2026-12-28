@@ -172,6 +172,9 @@ body {
   font-size: 13px;
 }
 .spotify-attribution img { display: block; }
+/* The logo is a link to Spotify; the anchor hugs the block img
+   exactly so wrapping it changes no layout. */
+.spotify-attribution a { display: block; line-height: 0; }
 .spotify-attribution--landing { margin: 18px 4px 0; }
 .spotify-attribution--result { justify-content: center; margin: 24px 0 16px; }
 
