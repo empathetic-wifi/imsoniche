@@ -275,6 +275,7 @@
     clearLoadTimers();
     $("loader").hidden = true;
     $("loading-skip").hidden = true;
+    $("loading-lcd").hidden = true;
     $("loading-failed").hidden = false;
   }
 
@@ -282,6 +283,7 @@
   function resetLoading() {
     $("loader").hidden = false;
     $("loading-skip").hidden = false;
+    $("loading-lcd").hidden = false;
     $("loading-failed").hidden = true;
   }
 
