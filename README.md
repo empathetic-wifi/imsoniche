@@ -1,16 +1,19 @@
 # imsoniche
 
 Frontend for [imsoniche.com](https://imsoniche.com): pick a favourite
-artist, get a public Spotify playlist of that artist's universe —
-`<artist> is so niche`. The backend lives in the separate
-`empathetic-wifi/playlist` repo; this repo is only the web page.
+artist, get a scored list of tracks from that artist's musical
+universe — `<artist> is so niche` — rendered on the page. The list
+is shareable via the system share sheet, and each track links to
+Spotify. imsoniche does not create playlists and uses no Spotify
+dev API. This repo is the web page; there is no playlist backend
+behind it (the `empathetic-wifi/playlist` repo is retired and not
+deployed — see "Backend" below).
 
 ## Stack
 
 Vanilla HTML/CSS/JS. No framework, no build step, no npm
 dependencies — the surface is three views (landing, loading,
-result), a search box, Spotify embed iframes, and a track-unit
-mosaic, none of
+result), a search box, and a track-unit mosaic, none of
 which earn a toolchain. Files are served as-is:
 
 | File         | What it is |
@@ -18,7 +21,7 @@ which earn a toolchain. Files are served as-is:
 | `index.html` | All three views (landing, loading, result) in one page |
 | `styles.css` | All styling, including the config-driven panel colours |
 | `app.js`     | View state machine, picker, loading sequence, mosaic |
-| `config.js`  | Runtime config: style kit, API base, mock mode, recent picks |
+| `config.js`  | Runtime config: style kit, mock mode, recent picks |
 
 ## Run locally
 
@@ -27,11 +30,11 @@ python3 -m http.server 8000
 # open http://localhost:8000
 ```
 
-Mock mode ships off (`mock_mode: false` in `config.js`): as shipped,
-the page talks to the live API. The mock data (`fixtures.js`, shaped
-exactly like the backend contracts) lives outside this repo, in
-private S3 at `s3://seen-log-701179923503/imsoniche-dev/fixtures.js`.
-For the mock demo, pull it beside `index.html` first:
+Mock mode ships off (`mock_mode: false` in `config.js`). The mock
+data (`fixtures.js`, shaped exactly like the list the live
+resolution produces) lives outside this repo, in private S3 at
+`s3://seen-log-701179923503/imsoniche-dev/fixtures.js`. For the
+mock demo, pull it beside `index.html` first:
 
 ```sh
 aws s3 cp s3://seen-log-701179923503/imsoniche-dev/fixtures.js . --profile sam-aws-cli-kiro
@@ -39,9 +42,9 @@ aws s3 cp s3://seen-log-701179923503/imsoniche-dev/fixtures.js . --profile sam-a
 
 Flip `mock_mode` to `true` and the full flow — search "olivia",
 pick Olivia Dean, loading screen, result with track-unit mosaic —
-runs on fixtures with no backend. The deployed site ships without
-`fixtures.js`: `index.html` loads it in mock mode only, and live
-mode never requests it.
+runs on fixtures with no external calls. The deployed site ships
+without `fixtures.js`: `index.html` loads it in mock mode only,
+and live mode never requests it.
 
 ## Config reference (`config.js`)
 
@@ -74,11 +77,10 @@ change one value in `THEME`** — no CSS or HTML change.
 
 | Key                        | Meaning |
 | -------------------------- | ------- |
-| `api_base_url`             | Base URL of the deployed playlist backend API (API Gateway, playlist stack, us-east-1) |
-| `mock_mode`                | `true` = fixtures, `false` = live API |
+| `mock_mode`                | `true` = fixtures, `false` = live resolution |
 | `recent_pick_playlist_ids` | Sam's four published 20-track `<artist> is so niche` playlists, rendered as landing embed cards |
 | `recent_pick_titles`       | Card titles for the recent picks, same order |
-| `log_ranks`                | Ranks sampled for the track-unit mosaic: `[1, 5, 10, 20, 40, 60, 80, 100]` for builds of 100+ tracks; smaller builds scale the same log spread into their range, so the mosaic always shows eight units |
+| `log_ranks`                | Ranks sampled for the track-unit mosaic: `[1, 5, 10, 20, 40, 60, 80, 100]` for lists of 100+ tracks; smaller lists scale the same log spread into their range, so the mosaic always shows eight units |
 
 ## Loading indicator
 
@@ -93,51 +95,45 @@ iTunes' status area. Alternates, one class change away:
   the `--progress` custom property (0–1) if real progress ever
   becomes available.
 
-## API contracts (live mode)
+## How the list is built
 
-The frontend codes against these backend endpoints:
+Picking an artist produces a scored list of tracks from that
+artist's musical universe, rendered on the page as the result
+view. The result view's track-unit mosaic samples eight units
+from the ranked list: ranks 1/5/10/20/40/60/80/100 for lists of
+100+ tracks, the same log spread scaled into the list's range for
+smaller ones. The list is shareable via the system share sheet,
+and each track links to Spotify.
 
-```
-GET  {api_base_url}/search?q=<query>
-     -> { artists: [{ id, name, image_url, spotify_url,
-                      followers, popularity, genres }] }
+- **Track resolution:** the stats.fm public API supplies Spotify
+  track IDs; where it has no ID, the track links out via a Spotify
+  search URL instead.
+- **Artist identity:** Wikidata and MusicBrainz, with candidate
+  disambiguation — a search returns candidates and the right one
+  is picked from them, never assumed to be the top hit.
+- **Ties and discographies:** Discogs, MusicBrainz, and Wikidata
+  supply the connections between artists and the discography data
+  the universe is built from.
+- **Scoring:** Jev (TypeSafe) scores tracks on relevance to the
+  seed artist and discovery value. Popularity is arithmetic, not
+  judgment: it comes from Deezer through a pluggable provider.
+- **Stateless resolution:** tracks and artists are identified by
+  per-source IDs, and by ISRC where a source carries one. There
+  is no internal crosswalk registry mapping identities between
+  sources.
 
-POST {api_base_url}/universes        { "artist_id": "<spotify id>" }
-     -> accepted; build proceeds asynchronously
+## Getting the list as a playlist
 
-GET  {api_base_url}/universes/{artist_id}
-     -> flat payload: { status: "queued" | "building" | "scoring"
-                        | "done" | "failed",
-                        playlist_id, playlist_url, track_count,
-                        added_count, updated_at,
-                        tracks?: [{ rank, id, title, artist,
-                                    image_url, spotify_url }] }
-```
-
-There is no nested `result` object: on `done` the payload itself is
-the result the result view consumes. A `failed` status ends the
-build and the loading view shows its failure state. The backend
-sends no `stage_text`; the loading LCD derives its stage text from
-the status value.
-
-`spotify_url` is used for the per-item Spotify links (picker rows,
-result track units). When it is absent the frontend falls back to
-`https://open.spotify.com/artist/<id>` / `.../track/<id>` from the
-item's `id`, so links work against older payloads too.
-
-Spotify embeds use `https://open.spotify.com/embed/playlist/<id>`.
+imsoniche does not create playlists. Playlists on Sam's own
+Spotify account are made through the Spotify connector — that is
+the standing arrangement for actual playlists. The page's output
+is the list itself, plus the per-track Spotify links.
 
 ## Backend
 
-Live mode runs against the deployed playlist backend
-(`empathetic-wifi/playlist`). The status endpoint above is the poll
-the loading view runs during a build: it reports build progress
-through the status values, and the `done` payload carries the full
-result — playlist ID and URL, track counts, and the ranked track
-list with cover art. The result view's track-unit mosaic samples
-eight units from that list: ranks 1/5/10/20/40/60/80/100 for builds
-of 100+ tracks, the same log spread scaled into the build's range
-for smaller ones.
+There is no playlist backend. The `empathetic-wifi/playlist`
+repo is retired and not deployed; it is kept as history and
+reference for its scoring and graph code.
 
 ## Design notes
 
