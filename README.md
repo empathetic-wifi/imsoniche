@@ -1,13 +1,16 @@
 # imsoniche
 
-Frontend for [imsoniche.com](https://imsoniche.com): pick a favourite
-artist, get a scored list of tracks from that artist's musical
-universe — `<artist> is so niche` — rendered on the page. The list
-is shareable via the system share sheet, and each track links to
-Spotify. imsoniche does not create playlists and uses no Spotify
-dev API. This repo is the web page; there is no playlist backend
-behind it (the `empathetic-wifi/playlist` repo is retired and not
-deployed — see "Backend" below).
+Frontend for [imsoniche.com](https://imsoniche.com): a visitor
+inputs an artist and gets a scored list of tracks from that
+artist's musical universe — `<artist> is so niche` — rendered on
+the page. This repo is a thin client: it calls the list-mode
+backend, which returns the scored song list — rank, tie, score,
+and a Spotify URL per track — and the page renders that list.
+The list is shareable via the system share sheet. imsoniche does
+not create playlists and uses no Spotify dev API. The backend
+lives in the `empathetic-wifi/playlist` repo and is designed but
+not yet deployed — there is no live list-mode backend API today
+(see "Backend" below).
 
 ## Stack
 
@@ -21,7 +24,7 @@ which earn a toolchain. Files are served as-is:
 | `index.html` | All three views (landing, loading, result) in one page |
 | `styles.css` | All styling, including the config-driven panel colours |
 | `app.js`     | View state machine, picker, loading sequence, mosaic |
-| `config.js`  | Runtime config: style kit, mock mode, recent picks |
+| `config.js`  | Runtime config: style kit, backend base URL, mock mode, recent picks |
 
 ## Run locally
 
@@ -31,8 +34,8 @@ python3 -m http.server 8000
 ```
 
 Mock mode ships off (`mock_mode: false` in `config.js`). The mock
-data (`fixtures.js`, shaped exactly like the list the live
-resolution produces) lives outside this repo, in private S3 at
+data (`fixtures.js`, shaped exactly like the scored list the
+list-mode backend returns) lives outside this repo, in private S3 at
 `s3://seen-log-701179923503/imsoniche-dev/fixtures.js`. For the
 mock demo, pull it beside `index.html` first:
 
@@ -77,7 +80,8 @@ change one value in `THEME`** — no CSS or HTML change.
 
 | Key                        | Meaning |
 | -------------------------- | ------- |
-| `mock_mode`                | `true` = fixtures, `false` = live resolution |
+| `api_base_url`             | Base URL of the list-mode backend the frontend calls (backend in `empathetic-wifi/playlist`; designed but not yet deployed) |
+| `mock_mode`                | `true` = fixtures, `false` = calls the list-mode backend |
 | `recent_pick_playlist_ids` | Sam's four published 20-track `<artist> is so niche` playlists, rendered as landing embed cards |
 | `recent_pick_titles`       | Card titles for the recent picks, same order |
 | `log_ranks`                | Ranks sampled for the track-unit mosaic: `[1, 5, 10, 20, 40, 60, 80, 100]` for lists of 100+ tracks; smaller lists scale the same log spread into their range, so the mosaic always shows eight units |
@@ -97,30 +101,32 @@ iTunes' status area. Alternates, one class change away:
 
 ## How the list is built
 
-Picking an artist produces a scored list of tracks from that
-artist's musical universe, rendered on the page as the result
-view. The result view's track-unit mosaic samples eight units
-from the ranked list: ranks 1/5/10/20/40/60/80/100 for lists of
-100+ tracks, the same log spread scaled into the list's range for
-smaller ones. The list is shareable via the system share sheet,
-and each track links to Spotify.
+The list is built server-side by the list-mode backend; the
+frontend only sends the artist input and renders what the backend
+returns. The backend returns a scored song list — rank, tie,
+score, and a Spotify URL per track — and the page renders it as
+the result view. The result view's track-unit mosaic samples
+eight units from the ranked list: ranks 1/5/10/20/40/60/80/100 for
+lists of 100+ tracks, the same log spread scaled into the list's
+range for smaller ones. The list is shareable via the system
+share sheet, and each track links to Spotify.
 
-- **Track resolution:** the stats.fm public API supplies Spotify
-  track IDs; where it has no ID, the track links out via a Spotify
-  search URL instead.
+All of the following runs server-side in the backend:
+
 - **Artist identity:** Wikidata and MusicBrainz, with candidate
   disambiguation — a search returns candidates and the right one
   is picked from them, never assumed to be the top hit.
 - **Ties and discographies:** Discogs, MusicBrainz, and Wikidata
   supply the connections between artists and the discography data
   the universe is built from.
-- **Scoring:** Jev (TypeSafe) scores tracks on relevance to the
-  seed artist and discovery value. Popularity is arithmetic, not
-  judgment: it comes from Deezer through a pluggable provider.
-- **Stateless resolution:** tracks and artists are identified by
-  per-source IDs, and by ISRC where a source carries one. There
-  is no internal crosswalk registry mapping identities between
-  sources.
+- **Track resolution:** the stats.fm public API supplies the
+  tracks; where it has no Spotify ID for a track, the track's link
+  is a Spotify search URL instead.
+- **Popularity:** arithmetic, not judgment — taken from stats.fm
+  first, then Deezer, degrading gracefully when a source has no
+  figure for a track.
+- **Scoring:** Jev (TypeSafe) scores the tracks. The Jev API key
+  is held server-side only; it is never sent to the page.
 
 ## Getting the list as a playlist
 
@@ -131,9 +137,16 @@ is the list itself, plus the per-track Spotify links.
 
 ## Backend
 
-There is no playlist backend. The `empathetic-wifi/playlist`
-repo is retired and not deployed; it is kept as history and
-reference for its scoring and graph code.
+The list-mode backend lives in the `empathetic-wifi/playlist`
+repo. It does the server-side work described in "How the list is
+built" above — artist identity, ties and discographies, track
+resolution, popularity arithmetic, and Jev scoring — and returns
+the scored song list (rank, tie, score, and a Spotify URL per
+track) that this frontend renders.
+
+The list-mode backend is designed but not yet deployed: no live
+list-mode backend API exists today. This frontend is a thin
+client for that backend; it builds no list of its own.
 
 ## Design notes
 
