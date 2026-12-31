@@ -20,8 +20,7 @@
   --field-landing: transparent;
   --field-loading: transparent;
   --field-result: transparent;
-  --field-hero: transparent;
-  --field-recent: transparent;
+  --field-list: transparent;
   --accent-dropdown: transparent;
   --note-mark: transparent;
 
@@ -157,7 +156,12 @@ body {
 /* Spotify artwork in original form: square, 4px corner radius per
    the Design Guidelines — never circular-cropped. */
 .picker__img { width: 42px; height: 42px; border-radius: 4px; background: #ddd; display: block; }
-.picker__name { font-size: 15px; font-weight: 700; flex: 1; min-width: 0; }
+.picker__main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.picker__name { font-size: 15px; font-weight: 700; }
+/* The disambiguation line: Wikidata description + life dates, so
+   same-name candidates (a living artist vs a deceased namesake)
+   are distinguishable before the user picks. */
+.picker__desc { font-size: 12px; font-weight: 400; opacity: 0.75; }
 /* Per-row Spotify icon link back to the artist on Spotify. */
 .picker__spotify { display: flex; align-items: center; flex: none; padding: 4px; }
 .picker__spotify img { display: block; }
@@ -178,41 +182,12 @@ body {
 .spotify-attribution--landing { margin: 18px 4px 0; }
 .spotify-attribution--result { justify-content: center; margin: 24px 0 16px; }
 
-/* ============================ recent picks ============================ */
-
-.recent { background: var(--field-recent); padding: 26px 24px 54px; margin-top: 44px; }
-.recent__title {
-  max-width: 880px;
-  margin: 0 auto 16px;
-  font-family: var(--font-b);
-  font-weight: 700;
-  font-size: 24px;
-  letter-spacing: -0.5px;
-  color: #fff;
-}
-.recent__grid {
-  max-width: 880px;
-  margin: 0 auto;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 18px;
-}
-.pick__title {
-  font-family: var(--font-a);
-  font-size: 13px;
-  font-weight: 700;
-  color: #fff;
-  margin: 0 0 6px;
-  text-shadow: 0 1px 2px rgba(0,0,0,0.35);
-}
-.pick iframe { display: block; width: 100%; border: 0; border-radius: 12px; background: #191414; }
-
 /* ============================ site footer ============================ */
 
 /* Operator identity block: the legal operator of the app, its
  * registered address and contact, and the link back to the company
- * site. Sits inside the landing view, below the recent-picks band,
- * on the landing field — small print in the app's component font. */
+ * site. Sits inside the landing view, below the landing field —
+ * small print in the app's component font. */
 .site-footer {
   max-width: 880px;
   margin: 0 auto;
@@ -349,119 +324,55 @@ body {
 /* ============================ result ============================ */
 
 .view--result { background: var(--field-result); padding-top: 26px; padding-bottom: 56px; }
-.hero { background: var(--field-hero); padding: 40px 24px 30px; }
-.hero__frame { max-width: 680px; margin: 0 auto; }
-.hero__frame iframe { display: block; width: 100%; border: 0; border-radius: 12px; background: #191414; }
-/* Margin-top keeps the logo's exclusion zone (half the icon height,
-   13px at this 26px height) clear of the embed frame above it. */
-.hero__link { text-align: center; margin: 14px 0 0; }
-.hero__link a { display: inline-block; }
-.hero__link img { display: block; }
-
-.mosaic-wrap { max-width: 880px; margin: 0 auto; padding: 30px 24px 0; }
-.mosaic {
-  position: relative;
-  height: 770px;
-  max-width: 760px;
-  margin: 0 auto;
-}
 /* Result LCD spacing: no top margin — the section's padding-top
  * sets the air above it; its bottom margin sets the air before
- * the hero band. */
+ * the list band. */
 .lcd--result { max-width: 560px; margin: 0 auto 24px; min-height: 20px; }
 
-/* Track units (Sam's design, Spotify-guideline form): artwork
- * first, then all text below it — title in bold, artist in regular
- * weight with a Spotify icon link. The artwork is presented as a
- * square inset inside the iTunes CD disc: the .disc treatment from
- * Sam's Early-2000s iTunes design-system Space (silver
- * radial-gradient CD with a #98a2af rim, from the Space's
- * iTunes-icon timeline), scaled to slot size. The disc frames the
- * cover without cropping, glossing or covering it — the cover
- * itself stays whole, square, border-radius 4px, the guideline
- * radius. Slots are spaced so no unit's artwork or text touches
- * another's. */
-.track-slot {
-  position: absolute;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-}
-.track-art { display: block; line-height: 0; }
-.track-disc {
-  position: relative;
-  display: block;
-  border-radius: 50%;
-  background: radial-gradient(circle, #f4f5f7 0 22%, #d5dbe2 23% 60%, #aeb6c0 100%);
-  border: 1px solid #98a2af;
-}
-/* The inset square: bare metal when a track has no cover art, so
- * the circle-with-square geometry holds either way; a real cover
- * (positioned over it, same box) hides it completely. */
-.track-inset {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
-  border-radius: 4px;
-  background: linear-gradient(180deg, #e8ebef, #c3cad4);
-  box-shadow: inset 0 1px 0 #fff, inset 0 0 0 1px rgba(0,0,0,0.12);
-}
-.track-cover {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
-  display: block;
-  border-radius: 4px;
-}
-.track-cover[hidden] { display: none; }
-.track-art:focus-visible, .track-spotify:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
-.track-title {
+/* The scored list: ranked rows on the list band. Each row is rank,
+ * cover art (original form: square, 4px corner radius, never
+ * cropped — the Spotify guideline treatment the mosaic used),
+ * title / artist / tie / score text, and a Spotify icon link to
+ * the track (direct track URL, or a search link when unresolved). */
+.listband { background: var(--field-list); padding: 30px 24px 8px; }
+.tracklist {
+  list-style: none;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 0;
   font-family: var(--font-a);
-  font-size: 12.5px;
-  line-height: 1.3;
-  color: #fff;
-  text-shadow: 0 1px 3px rgba(0,0,0,0.45);
-  width: 100%;
-  margin-top: 7px;
-  cursor: pointer;
 }
-.track-title b { display: block; font-size: 13.5px; font-weight: 700; }
-.track-meta {
+.track-row {
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 7px;
-  width: 100%;
-  margin-top: 3px;
+  gap: 14px;
+  padding: 10px 6px;
+  border-bottom: 1px solid rgba(255,255,255,0.25);
 }
-.track-artist {
-  font-family: var(--font-a);
-  font-size: 12.5px;
-  font-weight: 400;
-  line-height: 1.3;
+.track-row__rank {
+  flex: none;
+  width: 30px;
+  text-align: right;
+  font-size: 15px;
+  font-weight: 700;
   color: #fff;
   text-shadow: 0 1px 3px rgba(0,0,0,0.45);
-  cursor: pointer;
 }
-.track-spotify { display: flex; flex: none; }
-.track-spotify img { display: block; }
-
-/* Slot layout (desktop): the mosaic constellation, re-spaced so
- * the square units (art + title + artist lines) never overlap. */
-.slot-0 { left: 2%;  top: 0; }
-.slot-1 { left: 30%; top: 15px; }
-.slot-2 { left: 64%; top: 0; }
-.slot-3 { left: 9%;  top: 280px; }
-.slot-4 { left: 43%; top: 288px; }
-.slot-5 { left: 69%; top: 280px; }
-.slot-6 { left: 24%; top: 545px; }
-.slot-7 { left: 56%; top: 552px; }
+.track-row__art { display: block; line-height: 0; flex: none; }
+.track-row__cover { width: 54px; height: 54px; border-radius: 4px; display: block; background: #ddd; }
+.track-row__cover--placeholder { background: none; }
+.track-row__main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.track-row__title { font-size: 14.5px; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,0.45); }
+.track-row__artist { font-size: 13px; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,0.45); }
+.track-row__ties { font-size: 12px; color: rgba(255,255,255,0.85); margin-top: 2px; }
+.track-row__score { font-size: 12px; color: rgba(255,255,255,0.7); }
+.track-row__spotify { display: flex; flex: none; padding: 4px; }
+.track-row__spotify img { display: block; }
+.track-row__art:focus-visible, .track-row__spotify:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 
 /* Sunken brushed-metal button (Path A) */
 .result-actions { text-align: center; margin-top: 30px; }
+.result-actions .metal-btn { margin: 0 6px; }
 .metal-btn {
   font-family: var(--font-a);
   font-size: 16px;
@@ -485,9 +396,6 @@ body {
   .note-mark { width: 42px; height: 42px; }
   .subtitle { font-size: 18px; }
   .dancer--landing { display: none; }
-  .recent__grid { grid-template-columns: 1fr; }
-  /* Phone: units flow in a wrapping row — no absolute positioning,
-     so nothing can overlap. */
-  .mosaic { height: auto; display: flex; flex-wrap: wrap; gap: 26px 14px; justify-content: center; }
-  .track-slot { position: static; }
+  .track-row { gap: 10px; }
+  .track-row__cover { width: 44px; height: 44px; }
 }

@@ -49,6 +49,10 @@
                aria-label="Search for an artist" aria-expanded="false" aria-controls="picker">
         <button class="gel-btn" id="search-go" type="button">dig</button>
       </div>
+      <!-- Picker rows are identity candidates (Wikidata), each with
+           its description and life dates: same-name artists are the
+           normal case, and the row the user picks is the resolution
+           — the app never takes the first result blindly. -->
       <ul class="picker" id="picker" role="listbox" hidden></ul>
     </div>
 
@@ -57,7 +61,7 @@
          this light field — the green logo is black/white-background
          only). Kept clear of competing elements (exclusion zone). -->
     <p class="spotify-attribution spotify-attribution--landing">
-      <span>artists from</span>
+      <span>track links via</span>
       <a href="https://open.spotify.com" target="_blank" rel="noopener" aria-label="Spotify"><img src="assets/spotify-logo-black.png" alt="Spotify" width="96" height="26"></a>
     </p>
 
@@ -74,11 +78,6 @@
       <path d="M110 22 q16 26 6 52 q-8 22 4 40" fill="none" stroke="#ffffff" stroke-width="2.4"/>
       <rect x="114" y="112" width="13" height="19" rx="2.5" fill="#ffffff"/>
     </svg>
-  </div>
-
-  <div class="recent">
-    <h2 class="recent__title">recent picks</h2>
-    <div class="recent__grid" id="recent-grid"></div>
   </div>
 
   <!-- Operator identity: who runs imsoniche, stated on the app
@@ -106,7 +105,7 @@
        in sequence). Swap to .loader--barber for the indeterminate
        Aqua barber-pole bar, or .loader--determinate and set the
        --progress custom property (0..1) from JS. One class change. -->
-  <div class="loader loader--gear" id="loader" role="progressbar" aria-label="Building your playlist">
+  <div class="loader loader--gear" id="loader" role="progressbar" aria-label="Building your list">
     <div class="gear" aria-hidden="true">
       <span style="--i:0"></span><span style="--i:1"></span><span style="--i:2"></span>
       <span style="--i:3"></span><span style="--i:4"></span><span style="--i:5"></span>
@@ -137,9 +136,8 @@
     <rect x="88" y="104" width="13" height="19" rx="2.5" fill="#ffffff"/>
   </svg>
 
-  <!-- Failure state: shown by app.js (failLoading) when a live build
-       reports "failed" or polling gives up. Hidden again on the next
-       build (resetLoading). -->
+  <!-- Failure state: shown by app.js (failLoading) when a build
+       throws. Hidden again on the next build (resetLoading). -->
   <div class="loading-failed" id="loading-failed" hidden>
     <p class="loading-failed__msg">that one didn't come together — try again later</p>
     <button class="metal-btn" id="loading-back" type="button">back</button>
@@ -148,32 +146,20 @@
 
 <!-- ======================= RESULT ======================= -->
 <section class="view view--result" id="view-result" hidden>
-  <!-- The result LCD leads the view: it names the playlist
-       ("<artist> is so niche · N tracks") and, on a track-title /
-       artist click, the track (see app.js renderResult). -->
+  <!-- The result LCD leads the view: it names the list
+       ("<artist> is so niche · N tracks") and whether Jev scored it. -->
   <div class="lcd lcd--result" id="result-lcd"></div>
 
-  <div class="hero">
-    <div class="hero__frame">
-      <iframe id="hero-embed" title="Your playlist on Spotify" width="100%" height="352"
-              frameborder="0" loading="lazy"
-              allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
-              src="about:blank"></iframe>
-    </div>
-    <!-- Link to the playlist on Spotify (Design Guidelines, "Linking
-         to Spotify": metadata must link back to the Spotify Service and
-         the link must follow the attribution requirements — the full
-         Spotify logo, not a plain-text link. White logo on this pink
-         field, per the monochrome-on-colour rule; same official asset
-         and size as the attribution lockups. app.js sets the href to
-         the playlist's Spotify URL. -->
-    <p class="hero__link"><a id="hero-link" href="#" target="_blank" rel="noopener" aria-label="Open this playlist in Spotify"><img src="assets/spotify-logo-white.png" alt="Spotify" width="96" height="26"></a></p>
-  </div>
-
-  <div class="mosaic-wrap">
-    <div class="mosaic" id="mosaic"></div>
+  <!-- The scored list itself: ranked rows, each with cover art in
+       its original form (square, 4px radius), title, artist, the
+       tie that earned the track its place, its score, and a
+       Spotify link (direct track URL, or a Spotify search link for
+       the rare track no source resolved to an ID). No playlist is
+       created — the list lives on this page and in the share text. -->
+  <div class="listband">
+    <ol class="tracklist" id="tracklist"></ol>
     <!-- Spotify attribution for the track metadata + artwork in the
-         mosaic: full logo, white version on this dark field, with
+         list: full logo, white version on this dark field, with
          clear space around it. -->
     <p class="spotify-attribution spotify-attribution--result">
       <a href="https://open.spotify.com" target="_blank" rel="noopener" aria-label="Spotify"><img src="assets/spotify-logo-white.png" alt="Spotify" width="96" height="26"></a>
@@ -181,20 +167,12 @@
   </div>
 
   <div class="result-actions">
+    <button class="metal-btn" id="share-list" type="button">share this list</button>
     <button class="metal-btn" id="explore-another" type="button">explore another niche</button>
   </div>
 </section>
 
 <script src="config.js"></script>
-<!-- Mock data (fixtures.js) is not part of this repo or the deployed
-     site: it lives in private S3 and is pulled beside this page for
-     local demos (see README, "Run locally"). It loads in mock mode
-     only; live mode never requests it. -->
-<script>
-  if (window.IMSONICHE_CONFIG && window.IMSONICHE_CONFIG.mock_mode) {
-    document.write('<script src="fixtures.js"><\/script>');
-  }
-</script>
 <script src="app.js"></script>
 </body>
 </html>
