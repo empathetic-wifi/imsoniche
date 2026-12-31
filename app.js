@@ -54,6 +54,14 @@
       .then(function (r) { return r.json(); });
   }
 
+  // The discovery leg: Deezer candidates (name + fan count only —
+  // no cross-source IDs). Mock mode has no second leg.
+  function apiSearchDeezer(query, signal) {
+    if (CFG.mock_mode) return Promise.resolve({ candidates: [] });
+    return fetch(CFG.api_base_url + "/search/deezer?q=" + encodeURIComponent(query), { signal: signal })
+      .then(function (r) { return r.json(); });
+  }
+
   // Start a build for the picked candidate. The POST body is the
   // candidate bundle itself — the pick, with every per-source ID
   // the search returned — and the response is the job handle.
@@ -64,7 +72,8 @@
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         qid: candidate.qid, mbid: candidate.mbid,
-        spotify_id: candidate.spotify_id, name: candidate.name
+        spotify_id: candidate.spotify_id, name: candidate.name,
+        deezer_id: candidate.deezer_id, nb_fan: candidate.nb_fan
       })
     }).then(function (r) {
       if (!r.ok) throw new Error("create HTTP " + r.status);
@@ -247,13 +256,23 @@
     searchInput.setAttribute("aria-expanded", "true");
   }
 
-  // Search discipline: one request per typing pause (debounced),
-  // and only the newest query may render. Each run bumps the
-  // request token and aborts the previous fetch, so a slow earlier
+  // Search discipline: one run per typing pause (debounced), and
+  // only the newest query may render. Each run bumps the request
+  // token and aborts the previous fetches, so a slow earlier
   // response can never overwrite newer results. Existing results
   // stay on screen while a query is in flight — they are replaced
-  // when the response lands, never cleared up front. Mock mode
+  // when a response lands, never cleared up front. Mock mode
   // resolves synchronously, but flows through the same token check.
+  //
+  // A run fires TWO legs in parallel: the ID-verified list
+  // (/search) and the discovery leg (/search/deezer). The
+  // ID-verified list renders the moment it lands; when the
+  // discovery leg lands and the picker is still showing this
+  // query's results, the picker re-renders merged (see
+  // mergeSearchResults). A failed discovery leg changes nothing —
+  // the first list stands, with no error state. A failed
+  // ID-verified leg shows the snag status, and a late discovery
+  // response does not resurrect the run.
   var SEARCH_DEBOUNCE_MS = 150;
   var searchSeq = 0;
   var searchAbort = null;
@@ -263,10 +282,53 @@
     if (searchAbort) { searchAbort.abort(); searchAbort = null; }
   }
 
+  // Names as the merge compares them: case-folded, diacritics
+  // stripped, whitespace collapsed — "Nilüfer Yanya" from one leg
+  // is "Nilufer Yanya" from the other.
+  function normalizeName(s) {
+    return (s || "").toLowerCase().normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, " ").trim();
+  }
+
+  // The merged picker list: the discovery leg's candidates in
+  // its own order first, then the ID-verified candidates it did
+  // not cover, in their order. The legs share artists: a
+  // discovery row and an ID-verified row with the same normalized
+  // name are the same artist, and the row kept is the ID-verified
+  // one — it carries the IDs, description and years — placed at
+  // the discovery row's position. Matching consumes one
+  // ID-verified row per discovery row, so two distinct same-name
+  // artists (the two Steve Lacys) both survive: one takes the
+  // discovery position, the other stays in the tail.
+  function mergeSearchResults(wdArtists, dzArtists) {
+    if (!dzArtists) return wdArtists;
+    var wdByName = {};
+    wdArtists.forEach(function (c, i) {
+      var k = normalizeName(c.name);
+      (wdByName[k] = wdByName[k] || []).push(i);
+    });
+    var consumed = {};
+    var out = [];
+    dzArtists.forEach(function (d) {
+      var queue = wdByName[normalizeName(d.name)];
+      if (queue && queue.length) {
+        var i = queue.shift();
+        consumed[i] = true;
+        out.push(wdArtists[i]);
+      } else {
+        out.push(d);
+      }
+    });
+    wdArtists.forEach(function (c, i) {
+      if (!consumed[i]) out.push(c);
+    });
+    return out;
+  }
+
   // A non-result row in the picker: the search state. A live search
-  // can take seconds (MusicBrainz-bound), and silence reads as
-  // broken — so the picker says what it's doing, and says so again
-  // if the search fails. Not an option: no hot row, no pick.
+  // can take seconds, and silence reads as broken — so the picker
+  // says what it's doing, and says so again if the ID-verified
+  // leg fails. Not an option: no hot row, no pick.
   function renderSearchStatus(text) {
     currentArtists = [];
     hotIndex = -1;
@@ -290,15 +352,33 @@
     renderSearchStatus("searching…");
     var ctrl = ("AbortController" in window) ? new AbortController() : null;
     searchAbort = ctrl;
-    apiSearch(q, ctrl ? ctrl.signal : undefined)
+    var signal = ctrl ? ctrl.signal : undefined;
+    var wdArtists = null;   // the ID-verified leg, once landed
+    var dzArtists = null;   // the discovery leg, once landed
+    var wdFailed = false;
+    apiSearch(q, signal)
       .then(function (res) {
         if (seq !== searchSeq) return; // superseded by a newer query
-        renderPicker(res.candidates || []);
+        wdArtists = res.candidates || [];
+        renderPicker(mergeSearchResults(wdArtists, dzArtists));
       })
       .catch(function (err) {
         if (err && err.name === "AbortError") return;
         if (seq !== searchSeq) return; // superseded by a newer query
+        wdFailed = true;
         renderSearchStatus("search hit a snag — try again");
+      });
+    apiSearchDeezer(q, signal)
+      .then(function (res) {
+        if (seq !== searchSeq) return; // superseded, or the pick was made
+        dzArtists = res.candidates || [];
+        if (wdArtists !== null && !wdFailed) {
+          renderPicker(mergeSearchResults(wdArtists, dzArtists));
+        }
+      })
+      .catch(function () {
+        // A silent leg: no state, no message — the ID-verified
+        // list stands as it is.
       });
   }
 
