@@ -170,3 +170,15 @@ stage's elapsed seconds from `stage_timings`.
   `assets/`, from Spotify's press/newsroom files), a per-item
   icon link in the picker, and every track title in the list
   linking to the track on Spotify.
+
+## License
+
+MIT — see [LICENSE](LICENSE). Copyright (c) 2026 Samuel Stubbs and
+Empathetic Wifi Holdings, LLC.
+
+The licence covers this site's code only. The Spotify logos and
+icons in `assets/` are Spotify's brand assets, not covered by the
+MIT licence, and the imsoniche and Empathetic Wifi names are not
+licensed as trademarks. Third-party services and data the site and
+its backend rely on (including Wikidata, MusicBrainz, Deezer, and
+stats.fm) remain subject to their own terms.
