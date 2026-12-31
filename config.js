@@ -28,7 +28,6 @@ const THEME = Object.freeze({
   landing_field:      "LIME",   // landing view background field
   loading_field:      "BLUE",   // loading view background field
   result_field:       "BLUE",   // result view background field
-  hero_field:         "PINK",   // band behind the result hero embed
   recent_picks_field: "PURPLE", // band behind the recent-picks embeds
   dropdown_accent:    "BLUE",   // picker dropdown highlight / hover
   note_mark:          "LIME"    // circled music-note mark by the wordmark
@@ -39,11 +38,16 @@ window.IMSONICHE_CONFIG = {
   COLORS: COLORS,
   THEME: THEME,
 
-  // Base URL of the playlist backend (empathetic-wifi/playlist).
-  // The deployed API Gateway stage (playlist stack, us-east-1).
+  // Base URL of the list-mode backend (empathetic-wifi/playlist):
+  // GET /search, POST /lists, GET /lists/{job_id}. The value below
+  // is the previous stack's stage URL, kept until the list-mode
+  // stack deploys — at deploy it is replaced by that stack's API
+  // URL (its ApiUrl output, or https://api.imsoniche.com when the
+  // custom domain is enabled). See README.md, "Backend".
   api_base_url: "https://8u1mc1fjn3.execute-api.us-east-1.amazonaws.com/Prod",
 
-  // true  -> all data comes from fixtures.js (fully functional demo).
+  // true  -> all data comes from fixtures.js (fully functional demo,
+  //          in this repo, in the backend's payload shapes).
   // false -> app.js calls the live API described in README.md.
   mock_mode: false,
 
@@ -65,12 +69,5 @@ window.IMSONICHE_CONFIG = {
     "cocteau twins is so niche",
     "ella more is so niche",
     "nilüfer yanya is so niche"
-  ],
-
-  // The result view samples the ranked track list at these ranks
-  // (log-spaced) to build its 8-unit track mosaic. Builds smaller
-  // than 100 tracks scale the same log spread into their own range
-  // (see sampledRanks in app.js), so the mosaic always shows eight
-  // units.
-  log_ranks: [1, 5, 10, 20, 40, 60, 80, 100]
+  ]
 };
