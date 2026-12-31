@@ -54,6 +54,14 @@
       .then(function (r) { return r.json(); });
   }
 
+  // The discovery leg: Deezer candidates (name + fan count only —
+  // no cross-source IDs). Mock mode has no second leg.
+  function apiSearchDeezer(query, signal) {
+    if (CFG.mock_mode) return Promise.resolve({ candidates: [] });
+    return fetch(CFG.api_base_url + "/search/deezer?q=" + encodeURIComponent(query), { signal: signal })
+      .then(function (r) { return r.json(); });
+  }
+
   // Start a build for the picked candidate. The POST body is the
   // candidate bundle itself — the pick, with every per-source ID
   // the search returned — and the response is the job handle.
@@ -64,7 +72,8 @@
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         qid: candidate.qid, mbid: candidate.mbid,
-        spotify_id: candidate.spotify_id, name: candidate.name
+        spotify_id: candidate.spotify_id, name: candidate.name,
+        deezer_id: candidate.deezer_id, nb_fan: candidate.nb_fan
       })
     }).then(function (r) {
       if (!r.ok) throw new Error("create HTTP " + r.status);
