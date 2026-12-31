@@ -40,11 +40,10 @@ window.IMSONICHE_CONFIG = {
 
   // Base URL of the list-mode backend (empathetic-wifi/playlist):
   // GET /search, POST /lists, GET /lists/{job_id}. The value below
-  // is the previous stack's stage URL, kept until the list-mode
-  // stack deploys — at deploy it is replaced by that stack's API
-  // URL (its ApiUrl output, or https://api.imsoniche.com when the
-  // custom domain is enabled). See README.md, "Backend".
-  api_base_url: "https://8u1mc1fjn3.execute-api.us-east-1.amazonaws.com/Prod",
+  // is the deployed list-mode stack's ApiUrl output (execute-api
+  // form; the stack was deployed without the optional custom
+  // domain). See README.md, "Backend".
+  api_base_url: "https://0b26yd9qre.execute-api.us-east-1.amazonaws.com",
 
   // true  -> all data comes from fixtures.js (fully functional demo,
   //          in this repo, in the backend's payload shapes).
