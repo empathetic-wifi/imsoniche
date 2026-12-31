@@ -247,10 +247,31 @@
     if (searchAbort) { searchAbort.abort(); searchAbort = null; }
   }
 
+  // A non-result row in the picker: the search state. A live search
+  // can take seconds (MusicBrainz-bound), and silence reads as
+  // broken — so the picker says what it's doing, and says so again
+  // if the search fails. Not an option: no hot row, no pick.
+  function renderSearchStatus(text) {
+    currentArtists = [];
+    hotIndex = -1;
+    searchInput.removeAttribute("aria-activedescendant");
+    picker.innerHTML = "";
+    var li = document.createElement("li");
+    li.className = "picker__row picker__row--status";
+    li.setAttribute("role", "option");
+    li.setAttribute("aria-disabled", "true");
+    li.setAttribute("aria-selected", "false");
+    li.textContent = text;
+    picker.appendChild(li);
+    picker.hidden = false;
+    searchInput.setAttribute("aria-expanded", "true");
+  }
+
   function runSearch(q) {
     cancelSearch();
     if (!q.trim()) { renderPicker([]); return; }
     var seq = searchSeq;
+    renderSearchStatus("searching…");
     var ctrl = ("AbortController" in window) ? new AbortController() : null;
     searchAbort = ctrl;
     apiSearch(q, ctrl ? ctrl.signal : undefined)
@@ -260,7 +281,8 @@
       })
       .catch(function (err) {
         if (err && err.name === "AbortError") return;
-        // A failed search keeps the results already on screen.
+        if (seq !== searchSeq) return; // superseded by a newer query
+        renderSearchStatus("search hit a snag — try again");
       });
   }
 

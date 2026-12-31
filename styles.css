@@ -153,6 +153,10 @@ body {
   cursor: pointer;
 }
 .picker__row:hover, .picker__row.is-hot { background: var(--accent-dropdown); color: #fff; }
+/* The search state row: not an option — muted, no pointer, no
+   hover/hot treatment. */
+.picker__row--status { cursor: default; opacity: 0.65; font-size: 14px; }
+.picker__row--status:hover { background: none; color: inherit; }
 /* Spotify artwork in original form: square, 4px corner radius per
    the Design Guidelines — never circular-cropped. */
 .picker__img { width: 42px; height: 42px; border-radius: 4px; background: #ddd; display: block; }
