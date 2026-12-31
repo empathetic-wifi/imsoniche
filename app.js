@@ -73,7 +73,8 @@
       body: JSON.stringify({
         qid: candidate.qid, mbid: candidate.mbid,
         spotify_id: candidate.spotify_id, name: candidate.name,
-        deezer_id: candidate.deezer_id, nb_fan: candidate.nb_fan
+        deezer_id: candidate.deezer_id, nb_fan: candidate.nb_fan,
+  nb_album: candidate.nb_album
       })
     }).then(function (r) {
       if (!r.ok) throw new Error("create HTTP " + r.status);
