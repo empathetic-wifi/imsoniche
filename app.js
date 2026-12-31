@@ -831,7 +831,22 @@
                         var spId = spIds[0] || null;
                         if (spId && seenSpotify[spId]) return;
                         if (spId) seenSpotify[spId] = true;
-                        var ties = t.ties.slice();
+                        // One TieFact per person: several roles for
+                        // one person are one strong tie, not several.
+                        var byPerson = {};
+                        t.ties.forEach(function (tie) {
+                          var slot = byPerson[tie.person_name] ||
+                            (byPerson[tie.person_name] = {
+                              person_name: tie.person_name, roles: [],
+                              link_types: [], via: tie.via });
+                          tie.roles.forEach(function (r) {
+                            if (slot.roles.indexOf(r) < 0) slot.roles.push(r);
+                          });
+                          tie.link_types.forEach(function (lt) {
+                            if (slot.link_types.indexOf(lt) < 0) slot.link_types.push(lt);
+                          });
+                        });
+                        var ties = Object.keys(byPerson).map(function (k) { return byPerson[k]; });
                         var linkTypes = {};
                         ties.forEach(function (tie) {
                           tie.link_types.forEach(function (lt) { linkTypes[lt] = true; });

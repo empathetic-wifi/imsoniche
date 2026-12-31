@@ -133,7 +133,7 @@ class MusicBrainz:
     def get(self, path: str, params: dict | None = None):
         params = {"fmt": "json", **(params or {})}
         url = MUSICBRAINZ_API + path + "?" + urllib.parse.urlencode(params)
-        for attempt in range(10):
+        for attempt in range(30):
             wait = 1.05 - (time.time() - self.last)
             if wait > 0:
                 time.sleep(wait)
@@ -714,7 +714,9 @@ def build(query: str, jev_helper: str) -> dict:
     }
 
     # 2. Ties (MusicBrainz, background/batch pace).
+    print(f"resolved seed: {seed_name} spotify:{spotify_id} mbid:{seed_mbid}", flush=True)
     tied = collect_ties(seed_mbid, seed_name, warnings) if seed_mbid else {}
+    print(f"ties collected: {len(tied)} artists after {MB.calls} musicbrainz calls", flush=True)
     if not seed_mbid:
         warnings.append("no MusicBrainz MBID for the seed; tie collection skipped")
     tied_sorted = sorted(tied.values(), key=lambda t: -t["strength"])
@@ -733,6 +735,7 @@ def build(query: str, jev_helper: str) -> dict:
         pop_fields[field][source] = pop_fields[field].get(source, 0) + 1
 
     for t in tied_sorted:
+        print(f"pool: {t['name']} ({t['strength']} ties)", flush=True)
         # resolve the tied artist's Spotify IDs from MusicBrainz url-rels
         if t["mbid"] and not t["spotify_ids"]:
             try:
@@ -781,7 +784,21 @@ def build(query: str, jev_helper: str) -> dict:
                 continue
             if sp_id:
                 seen_spotify.add(sp_id)
-            ties = list(t["ties"])
+            # Collapse to one TieFact per person (the original
+            # assemble_tie_facts rule): several roles for one person
+            # on one connection are one strong tie, not several.
+            by_person: dict[str, dict] = {}
+            for tie in t["ties"]:
+                slot = by_person.setdefault(tie["person_name"], {
+                    "person_name": tie["person_name"], "roles": [],
+                    "link_types": [], "via": tie["via"]})
+                for r in tie["roles"]:
+                    if r not in slot["roles"]:
+                        slot["roles"].append(r)
+                for lt in tie["link_types"]:
+                    if lt not in slot["link_types"]:
+                        slot["link_types"].append(lt)
+            ties = list(by_person.values())
             link_types = {lt for tie in ties for lt in tie["link_types"]}
             if any(a["name"].casefold() == seed_name.casefold() for a in artists[1:]):
                 ties.append({"person_name": seed_name, "roles": ["featured artist"],
@@ -814,6 +831,7 @@ def build(query: str, jev_helper: str) -> dict:
                           "popularity resolved from stats.fm fields only, missing fields neutral")
 
     # 4. Jev scoring + selection.
+    print(f"pool built: {len(pool)} tracks; scoring with jev…", flush=True)
     jev = Jev(jev_helper)
     scored, failed = score_pool(jev, seed_name, pool)
     artefact["scoring"] = {"model": CONFIG["jev"]["model"], "scored": len(scored), "failed": failed,
