@@ -142,8 +142,9 @@ client for that backend; it builds no list of its own.
 
 | Call | Response |
 | ---- | -------- |
-| `GET /search?q=<name>` | `{candidates: [{name, qid, mbid, spotify_id, description, born, died, type}]}` — the picker renders name + description + life dates; the visitor's pick is the identity decision |
-| `POST /lists` with the picked `{qid, mbid, spotify_id, name}` | `202 {job_id}` |
+| `GET /search?q=<name>` | `{candidates: [{name, qid, mbid, spotify_id, description, born, died, type}]}` — the ID-verified leg; the picker renders name + description + life dates as soon as it lands |
+| `GET /search/deezer?q=<name>` | `{candidates: [{name, deezer_id, nb_fan, nb_album}]}` — the discovery leg, fired in parallel; when it lands the picker re-renders merged (discovery order first; a same-name pair keeps the ID-verified row at the discovery position). A failed leg changes nothing |
+| `POST /lists` with the picked `{qid, mbid, spotify_id, name}` — or a discovery pick `{name, deezer_id, nb_fan}`, whose identity the backend resolves at build time | `202 {job_id}` |
 | `GET /lists/{job_id}` | While building: `{status, stage, stage_timings, stage_stats, seed, warnings}`. When done, also `{pool_size, tracks: [{rank, title, artist, spotify_url, link_kind, ids, ties, scores}]}`. When failed: `{status: "failed", error}` |
 
 The frontend polls `GET /lists/{job_id}` every 500 ms, flat.
