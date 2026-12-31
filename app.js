@@ -139,6 +139,22 @@
       return stage + " " + timings[stage].toFixed(1) + "s";
     });
     $("loading-stages").textContent = parts.join("  ·  ");
+    renderLog(s.log);
+  }
+
+  // The build's rolling event log, terminal-style: the last 5
+  // lines of the payload's log, newest at the bottom, older lines
+  // pushed out as new ones arrive (the CSS fades the older ones).
+  // An absent log (an older job) renders nothing.
+  function renderLog(lines) {
+    var box = $("loading-log");
+    box.innerHTML = "";
+    (lines || []).slice(-5).forEach(function (line) {
+      var div = document.createElement("div");
+      div.className = "loading-log__line";
+      div.textContent = line;
+      box.appendChild(div);
+    });
   }
 
   // ---------------------------------------------------------------- picker
@@ -339,6 +355,7 @@
     $("loader").hidden = true;
     $("loading-lcd").hidden = true;
     $("loading-stages").hidden = true;
+    $("loading-log").hidden = true;
     if (err && err.buildFailed && err.message) {
       $("loading-failed-msg").textContent = err.message;
     }
@@ -351,6 +368,8 @@
     $("loading-lcd").hidden = false;
     $("loading-stages").hidden = false;
     $("loading-stages").textContent = "";
+    $("loading-log").hidden = false;
+    $("loading-log").innerHTML = "";
     $("loading-failed").hidden = true;
     $("loading-failed-msg").textContent = "that one didn't come together — try again later";
   }

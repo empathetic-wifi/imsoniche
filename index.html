@@ -107,6 +107,13 @@
        behind the spinner. -->
   <div class="loading-stages" id="loading-stages" aria-live="polite"></div>
 
+  <!-- Build log: the last 5 lines of the job record's rolling
+       event log (recordings inspected, ties added, tracks scored),
+       rendered by app.js from each poll payload — newest at the
+       bottom, older lines pushed out as new ones land. Empty until
+       the first lines arrive; absent entirely for older jobs. -->
+  <div class="loading-log" id="loading-log" aria-hidden="true"></div>
+
   <!-- Loading indicator: swappable component.
        Default ships as .loader--gear (12-spoke LCD gear, spokes fade
        in sequence). Swap to .loader--barber for the indeterminate
