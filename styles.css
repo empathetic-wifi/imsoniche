@@ -20,7 +20,6 @@
   --field-landing: transparent;
   --field-loading: transparent;
   --field-result: transparent;
-  --field-hero: transparent;
   --field-recent: transparent;
   --accent-dropdown: transparent;
   --note-mark: transparent;
@@ -157,7 +156,11 @@ body {
 /* Spotify artwork in original form: square, 4px corner radius per
    the Design Guidelines — never circular-cropped. */
 .picker__img { width: 42px; height: 42px; border-radius: 4px; background: #ddd; display: block; }
-.picker__name { font-size: 15px; font-weight: 700; flex: 1; min-width: 0; }
+.picker__text { flex: 1; min-width: 0; }
+.picker__name { display: block; font-size: 15px; font-weight: 700; }
+/* The disambiguation line: who this candidate is (description,
+   life dates) — the evidence the pick is made on. */
+.picker__meta { display: block; font-size: 12.5px; font-weight: 400; opacity: 0.85; margin-top: 1px; }
 /* Per-row Spotify icon link back to the artist on Spotify. */
 .picker__spotify { display: flex; align-items: center; flex: none; padding: 4px; }
 .picker__spotify img { display: block; }
@@ -349,116 +352,43 @@ body {
 /* ============================ result ============================ */
 
 .view--result { background: var(--field-result); padding-top: 26px; padding-bottom: 56px; }
-.hero { background: var(--field-hero); padding: 40px 24px 30px; }
-.hero__frame { max-width: 680px; margin: 0 auto; }
-.hero__frame iframe { display: block; width: 100%; border: 0; border-radius: 12px; background: #191414; }
-/* Margin-top keeps the logo's exclusion zone (half the icon height,
-   13px at this 26px height) clear of the embed frame above it. */
-.hero__link { text-align: center; margin: 14px 0 0; }
-.hero__link a { display: inline-block; }
-.hero__link img { display: block; }
-
-.mosaic-wrap { max-width: 880px; margin: 0 auto; padding: 30px 24px 0; }
-.mosaic {
-  position: relative;
-  height: 770px;
-  max-width: 760px;
-  margin: 0 auto;
-}
 /* Result LCD spacing: no top margin — the section's padding-top
  * sets the air above it; its bottom margin sets the air before
- * the hero band. */
+ * the list. */
 .lcd--result { max-width: 560px; margin: 0 auto 24px; min-height: 20px; }
 
-/* Track units (Sam's design, Spotify-guideline form): artwork
- * first, then all text below it — title in bold, artist in regular
- * weight with a Spotify icon link. The artwork is presented as a
- * square inset inside the iTunes CD disc: the .disc treatment from
- * Sam's Early-2000s iTunes design-system Space (silver
- * radial-gradient CD with a #98a2af rim, from the Space's
- * iTunes-icon timeline), scaled to slot size. The disc frames the
- * cover without cropping, glossing or covering it — the cover
- * itself stays whole, square, border-radius 4px, the guideline
- * radius. Slots are spaced so no unit's artwork or text touches
- * another's. */
-.track-slot {
-  position: absolute;
+/* The finished list: ranked rows on the result field — rank,
+ * title (the Spotify link), artist, then the score breakdown and
+ * the tie evidence in quieter lines under each track. */
+.list-wrap { max-width: 760px; margin: 0 auto; padding: 6px 24px 0; }
+.track-list { list-style: none; margin: 0; padding: 0; }
+.track-row {
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-}
-.track-art { display: block; line-height: 0; }
-.track-disc {
-  position: relative;
-  display: block;
-  border-radius: 50%;
-  background: radial-gradient(circle, #f4f5f7 0 22%, #d5dbe2 23% 60%, #aeb6c0 100%);
-  border: 1px solid #98a2af;
-}
-/* The inset square: bare metal when a track has no cover art, so
- * the circle-with-square geometry holds either way; a real cover
- * (positioned over it, same box) hides it completely. */
-.track-inset {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
-  border-radius: 4px;
-  background: linear-gradient(180deg, #e8ebef, #c3cad4);
-  box-shadow: inset 0 1px 0 #fff, inset 0 0 0 1px rgba(0,0,0,0.12);
-}
-.track-cover {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
-  display: block;
-  border-radius: 4px;
-}
-.track-cover[hidden] { display: none; }
-.track-art:focus-visible, .track-spotify:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
-.track-title {
+  gap: 14px;
+  padding: 12px 4px;
+  border-bottom: 1px solid rgba(255,255,255,0.25);
   font-family: var(--font-a);
-  font-size: 12.5px;
-  line-height: 1.3;
   color: #fff;
-  text-shadow: 0 1px 3px rgba(0,0,0,0.45);
-  width: 100%;
-  margin-top: 7px;
-  cursor: pointer;
 }
-.track-title b { display: block; font-size: 13.5px; font-weight: 700; }
-.track-meta {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  width: 100%;
-  margin-top: 3px;
-}
-.track-artist {
-  font-family: var(--font-a);
-  font-size: 12.5px;
-  font-weight: 400;
-  line-height: 1.3;
-  color: #fff;
-  text-shadow: 0 1px 3px rgba(0,0,0,0.45);
-  cursor: pointer;
-}
-.track-spotify { display: flex; flex: none; }
-.track-spotify img { display: block; }
+.track-row:last-child { border-bottom: 0; }
+.track-rank { font-size: 15px; font-weight: 700; min-width: 28px; text-align: right; opacity: 0.85; }
+.track-main { flex: 1; min-width: 0; }
+.track-title { font-size: 15.5px; font-weight: 700; color: #fff; text-decoration: none; }
+a.track-title:hover { text-decoration: underline; }
+.track-artist { font-size: 13.5px; font-weight: 400; margin-left: 8px; opacity: 0.92; }
+.track-scores { font-size: 12.5px; margin-top: 3px; opacity: 0.9; }
+.track-ties { font-size: 12.5px; font-style: italic; margin-top: 2px; opacity: 0.85; }
 
-/* Slot layout (desktop): the mosaic constellation, re-spaced so
- * the square units (art + title + artist lines) never overlap. */
-.slot-0 { left: 2%;  top: 0; }
-.slot-1 { left: 30%; top: 15px; }
-.slot-2 { left: 64%; top: 0; }
-.slot-3 { left: 9%;  top: 280px; }
-.slot-4 { left: 43%; top: 288px; }
-.slot-5 { left: 69%; top: 280px; }
-.slot-6 { left: 24%; top: 545px; }
-.slot-7 { left: 56%; top: 552px; }
+/* Completed-stage timings under the loading LCD. */
+.loading-stages {
+  font-family: var(--font-a);
+  font-size: 13.5px;
+  color: #fff;
+  text-align: center;
+  margin-top: 14px;
+  min-height: 18px;
+  text-shadow: 0 1px 3px rgba(0,0,0,0.35);
+}
 
 /* Sunken brushed-metal button (Path A) */
 .result-actions { text-align: center; margin-top: 30px; }
@@ -486,8 +416,5 @@ body {
   .subtitle { font-size: 18px; }
   .dancer--landing { display: none; }
   .recent__grid { grid-template-columns: 1fr; }
-  /* Phone: units flow in a wrapping row — no absolute positioning,
-     so nothing can overlap. */
-  .mosaic { height: auto; display: flex; flex-wrap: wrap; gap: 26px 14px; justify-content: center; }
-  .track-slot { position: static; }
+  .list-wrap { padding: 6px 14px 0; }
 }

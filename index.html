@@ -101,6 +101,12 @@
 
   <div class="lcd lcd--loading" id="loading-lcd">resolving artist&hellip;</div>
 
+  <!-- Completed-stage timings, filled by app.js from the job
+       payload's stage_timings as the build moves: the wait is the
+       demo, so the stages and their times are shown, not hidden
+       behind the spinner. -->
+  <div class="loading-stages" id="loading-stages" aria-live="polite"></div>
+
   <!-- Loading indicator: swappable component.
        Default ships as .loader--gear (12-spoke LCD gear, spokes fade
        in sequence). Swap to .loader--barber for the indeterminate
@@ -141,54 +147,43 @@
        reports "failed" or polling gives up. Hidden again on the next
        build (resetLoading). -->
   <div class="loading-failed" id="loading-failed" hidden>
-    <p class="loading-failed__msg">that one didn't come together — try again later</p>
+    <p class="loading-failed__msg" id="loading-failed-msg">that one didn't come together — try again later</p>
     <button class="metal-btn" id="loading-back" type="button">back</button>
   </div>
 </section>
 
 <!-- ======================= RESULT ======================= -->
 <section class="view view--result" id="view-result" hidden>
-  <!-- The result LCD leads the view: it names the playlist
-       ("<artist> is so niche · N tracks") and, on a track-title /
-       artist click, the track (see app.js renderResult). -->
+  <!-- The result LCD leads the view: it names the list
+       ("<artist> is so niche · N tracks"). -->
   <div class="lcd lcd--result" id="result-lcd"></div>
 
-  <div class="hero">
-    <div class="hero__frame">
-      <iframe id="hero-embed" title="Your playlist on Spotify" width="100%" height="352"
-              frameborder="0" loading="lazy"
-              allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
-              src="about:blank"></iframe>
-    </div>
-    <!-- Link to the playlist on Spotify (Design Guidelines, "Linking
-         to Spotify": metadata must link back to the Spotify Service and
-         the link must follow the attribution requirements — the full
-         Spotify logo, not a plain-text link. White logo on this pink
-         field, per the monochrome-on-colour rule; same official asset
-         and size as the attribution lockups. app.js sets the href to
-         the playlist's Spotify URL. -->
-    <p class="hero__link"><a id="hero-link" href="#" target="_blank" rel="noopener" aria-label="Open this playlist in Spotify"><img src="assets/spotify-logo-white.png" alt="Spotify" width="96" height="26"></a></p>
-  </div>
-
-  <div class="mosaic-wrap">
-    <div class="mosaic" id="mosaic"></div>
-    <!-- Spotify attribution for the track metadata + artwork in the
-         mosaic: full logo, white version on this dark field, with
-         clear space around it. -->
+  <!-- The finished list itself: a ranked list of tracks, each with
+       its score breakdown and the tie evidence that put it here,
+       linking out to Spotify. There is no playlist and no embed —
+       the list is the product. -->
+  <div class="list-wrap">
+    <ol class="track-list" id="track-list"></ol>
+    <!-- Spotify attribution for the track metadata in the list:
+         full logo, white version on this field, with clear space
+         around it. -->
     <p class="spotify-attribution spotify-attribution--result">
       <a href="https://open.spotify.com" target="_blank" rel="noopener" aria-label="Spotify"><img src="assets/spotify-logo-white.png" alt="Spotify" width="96" height="26"></a>
     </p>
   </div>
 
   <div class="result-actions">
+    <!-- Sharing is a text blob built in the browser from the list
+         on screen (app.js): the system share sheet where available,
+         the clipboard otherwise. Nothing is stored server-side. -->
+    <button class="metal-btn" id="share-list" type="button">share this list</button>
     <button class="metal-btn" id="explore-another" type="button">explore another niche</button>
   </div>
 </section>
 
 <script src="config.js"></script>
-<!-- Mock data (fixtures.js) is not part of this repo or the deployed
-     site: it lives in private S3 and is pulled beside this page for
-     local demos (see README, "Run locally"). It loads in mock mode
+<!-- Mock data (fixtures.js) ships in this repo, in the exact
+     shapes the list-mode backend returns, and loads in mock mode
      only; live mode never requests it. -->
 <script>
   if (window.IMSONICHE_CONFIG && window.IMSONICHE_CONFIG.mock_mode) {

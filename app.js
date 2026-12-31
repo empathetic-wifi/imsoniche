@@ -1,8 +1,13 @@
 // imsoniche — app logic. Vanilla JS, no build step.
 //
 // Views: landing -> loading -> result, switched by showView().
-// Data: fixtures.js in mock mode, the live API in live mode
-// (contracts in README.md).
+// Data: fixtures.js in mock mode, the list-mode backend in live
+// mode (contracts in README.md). The flow is the backend's shape:
+// search returns artist candidates, the visitor picks one (the
+// pick is the identity decision), POST /lists starts the build,
+// and GET /lists/{job_id} is polled every 500 ms — flat, per the
+// product spec — until the job is done. The result is the list
+// itself; sharing is a text blob built here, in the browser.
 (function () {
   "use strict";
   var CFG = window.IMSONICHE_CONFIG;
@@ -21,7 +26,6 @@
       "--field-landing": "landing_field",
       "--field-loading": "loading_field",
       "--field-result": "result_field",
-      "--field-hero": "hero_field",
       "--field-recent": "recent_picks_field",
       "--accent-dropdown": "dropdown_accent",
       "--note-mark": "note_mark"
@@ -50,60 +54,57 @@
       .then(function (r) { return r.json(); });
   }
 
-  function apiBuild(artistId) {
-    if (CFG.mock_mode) return Promise.resolve(FIX.build_result);
-    return fetch(CFG.api_base_url + "/universes", {
+  // Start a build for the picked candidate. The POST body is the
+  // candidate bundle itself — the pick, with every per-source ID
+  // the search returned — and the response is the job handle.
+  function apiCreateList(candidate) {
+    if (CFG.mock_mode) return Promise.resolve({ job_id: "mock" });
+    return fetch(CFG.api_base_url + "/lists", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ artist_id: artistId })
-    }).then(function () { return pollBuild(artistId); });
+      body: JSON.stringify({
+        qid: candidate.qid, mbid: candidate.mbid,
+        spotify_id: candidate.spotify_id, name: candidate.name
+      })
+    }).then(function (r) {
+      if (!r.ok) throw new Error("create HTTP " + r.status);
+      return r.json();
+    });
   }
 
-  // Live-mode status polling, against the deployed backend contract:
-  // GET /universes/{artist_id} -> FLAT payload { status:
-  // "queued"|"building"|"scoring"|"done"|"failed", playlist_id,
-  // playlist_url, track_count, added_count, updated_at, tracks? }.
-  // There is no nested "result" object: on "done" the payload itself
-  // is the result renderResult() consumes (same shape as the mock
-  // fixture's build_result).
-  //
-  // stage_text is not sent by the backend, so the LCD stage is
-  // derived from the status value instead (stageForStatus below);
-  // the guarded stage_text read stays in case it ever appears.
-  //
-  // Failure: a "failed" status rejects at once. Transport-level
-  // failures (non-OK HTTP, network errors, malformed payloads) are
-  // tolerated up to POLL_MAX_ERRORS in a row — an early 404 can just
-  // mean the run record isn't visible yet — then reject. Either way
-  // startBuild's catch shows the loading failure state; without
-  // this, a failed build would poll forever. Terminal errors are
-  // tagged so outer poll frames rethrow instead of retrying them
-  // all over again.
-  var POLL_INTERVAL_MS = 2000;
-  var POLL_MAX_ERRORS = 3;
-
-  function pollBuild(artistId, errors) {
-    errors = errors || 0;
-    return fetch(CFG.api_base_url + "/universes/" + encodeURIComponent(artistId))
+  function apiGetList(jobId) {
+    if (CFG.mock_mode) return Promise.resolve(FIX.build_result);
+    return fetch(CFG.api_base_url + "/lists/" + encodeURIComponent(jobId))
       .then(function (r) {
         if (!r.ok) throw new Error("poll HTTP " + r.status);
         return r.json();
-      })
+      });
+  }
+
+  // Status polling at a flat 500 ms (the product spec: no adaptive
+  // backoff). Each payload carries the job's stage and the finished
+  // stages' timings, which the loading view shows as they land —
+  // the wait is the demo. A "failed" status rejects with the
+  // payload's error; transport failures are tolerated a few times
+  // in a row (an early 404 can mean the job record isn't visible
+  // yet), then reject.
+  var POLL_INTERVAL_MS = 500;
+  var POLL_MAX_ERRORS = 3;
+
+  function pollBuild(jobId, errors) {
+    errors = errors || 0;
+    return apiGetList(jobId)
       .then(function (s) {
         if (s.status === "failed") {
-          var e = new Error("build failed");
+          var e = new Error(s.error || "build failed");
           e.buildFailed = true;
           throw e;
         }
         if (!s.status) throw new Error("poll: unexpected payload");
-        if (s.stage_text) setLoadingStage(s.stage_text);
-        else {
-          var stage = stageForStatus(s);
-          if (stage) setLoadingStage(stage);
-        }
+        renderStage(s);
         if (s.status === "done") return s;
         return new Promise(function (res) { setTimeout(res, POLL_INTERVAL_MS); })
-          .then(function () { return pollBuild(artistId, 0); });
+          .then(function () { return pollBuild(jobId, 0); });
       })
       .catch(function (err) {
         if (err.buildFailed || err.pollExhausted) throw err;
@@ -112,36 +113,32 @@
           throw err;
         }
         return new Promise(function (res) { setTimeout(res, POLL_INTERVAL_MS); })
-          .then(function () { return pollBuild(artistId, errors + 1); });
+          .then(function () { return pollBuild(jobId, errors + 1); });
       });
   }
 
-  // LCD stage text per backend status, mirroring the mock mode's
-  // timed sequence. While "building", a pool/candidate count in the
-  // payload (the field name varies by backend version) takes the
-  // pool stage, as in the mock sequence.
-  function stageForStatus(s) {
-    var pool = s.pool_size || s.candidate_count || s.pool_count;
-    switch (s.status) {
-      case "queued": return "resolving artist…";
-      case "building":
-        return pool ? "candidate pool: " + fmtFull(pool) + " tracks"
-                    : "digging through credits…";
-      case "scoring": return "scoring with jev…";
-      case "done": return "pressing the playlist…";
-      default: return null;
-    }
+  function apiBuild(candidate) {
+    return apiCreateList(candidate).then(function (created) {
+      return pollBuild(created.job_id);
+    });
   }
 
-  // Spotify link for a metadata item: prefer the URL the backend
-  // supplies (spotify_url, from the API's external_urls); fall back
-  // to constructing it from the Spotify ID, so links work before a
-  // backend that sends spotify_url is deployed.
-  function spotifyItemUrl(kind, item) {
-    if (!item) return null;
-    if (item.spotify_url) return item.spotify_url;
-    if (item.id) return "https://open.spotify.com/" + kind + "/" + item.id;
-    return null;
+  // ------------------------------------------------------------- loading stage display
+  var STAGE_LABELS = {
+    "gathering ties": "gathering ties…",
+    "building pool": "building the pool…",
+    "scoring": "scoring with jev…",
+    "done": "done"
+  };
+
+  function renderStage(s) {
+    if (s.status === "queued") setLoadingStage("resolving artist…");
+    else if (s.stage && STAGE_LABELS[s.stage]) setLoadingStage(STAGE_LABELS[s.stage]);
+    var timings = s.stage_timings || {};
+    var parts = Object.keys(timings).map(function (stage) {
+      return stage + " " + timings[stage].toFixed(1) + "s";
+    });
+    $("loading-stages").textContent = parts.join("  ·  ");
   }
 
   // ---------------------------------------------------------------- picker
@@ -180,8 +177,15 @@
       ? currentArtists[hotIndex] : null;
   }
 
-  function fmt(n) { return n >= 1000 ? (n / 1000).toFixed(n >= 10000 ? 0 : 1).replace(/\.0$/, "") + "k" : "" + n; }
-  function fmtFull(n) { return n.toLocaleString("en-US"); }
+  // The disambiguation line under a candidate's name: description
+  // and life dates — the evidence the pick is made on. Same-name
+  // artists are the normal case, so this line is the point of the
+  // picker.
+  function candidateMeta(a) {
+    var life = "";
+    if (a.born) life = a.died ? a.born + "–" + a.died : "b. " + a.born;
+    return [a.description, life].filter(Boolean).join(" · ");
+  }
 
   function renderPicker(artists) {
     currentArtists = artists;
@@ -199,22 +203,18 @@
       li.id = "picker-row-" + i;
       li.setAttribute("role", "option");
       li.setAttribute("aria-selected", "false");
-      // Artists with no Spotify image get the note mark instead of
-      // a broken src="null" image.
-      var img = a.image_url
-        ? '<img class="picker__img" alt="" src="' + a.image_url + '">'
-        : '<svg class="picker__img picker__img--placeholder" viewBox="0 0 64 64" aria-hidden="true"><use href="#note-mark-art"/></svg>';
-      // No stats line: on the Personal tier the API reports
-      // zeroed stats for every artist, so the row is image + name.
-      // Plus a Spotify icon link to the artist on Spotify
-      // (attribution: metadata links back to the applicable item).
-      var aUrl = spotifyItemUrl("artist", a);
-      li.innerHTML = img + '<span class="picker__name"></span>' +
+      // Candidates carry no image; the note mark stands in.
+      var img = '<svg class="picker__img picker__img--placeholder" viewBox="0 0 64 64" aria-hidden="true"><use href="#note-mark-art"/></svg>';
+      var aUrl = a.spotify_id ? "https://open.spotify.com/artist/" + a.spotify_id : null;
+      li.innerHTML = img +
+        '<span class="picker__text"><span class="picker__name"></span>' +
+        '<span class="picker__meta"></span></span>' +
         (aUrl
           ? '<a class="picker__spotify" target="_blank" rel="noopener">' +
               '<img src="assets/spotify-icon-black.png" alt="" width="24" height="24"></a>'
           : "");
       li.querySelector(".picker__name").textContent = a.name;
+      li.querySelector(".picker__meta").textContent = candidateMeta(a);
       var aLink = li.querySelector(".picker__spotify");
       if (aLink) {
         aLink.href = aUrl;
@@ -256,7 +256,7 @@
     apiSearch(q, ctrl ? ctrl.signal : undefined)
       .then(function (res) {
         if (seq !== searchSeq) return; // superseded by a newer query
-        renderPicker(res.artists || []);
+        renderPicker(res.candidates || []);
       })
       .catch(function (err) {
         if (err && err.name === "AbortError") return;
@@ -308,15 +308,18 @@
 
   // Failure state: settle the loading view (loadingDone also blocks
   // a late finishLoading), stop the spinner theatre, and show the
-  // message + way back. Reached from startBuild's catch when
-  // pollBuild rejects — a "failed" status, persistent poll errors,
-  // or a failed POST.
-  function failLoading() {
+  // message + way back. The message is the job's error when the
+  // payload carried one, the generic line otherwise.
+  function failLoading(err) {
     if (loadingDone) return;
     loadingDone = true;
     clearLoadTimers();
     $("loader").hidden = true;
     $("loading-lcd").hidden = true;
+    $("loading-stages").hidden = true;
+    if (err && err.buildFailed && err.message) {
+      $("loading-failed-msg").textContent = err.message;
+    }
     $("loading-failed").hidden = false;
   }
 
@@ -324,7 +327,10 @@
   function resetLoading() {
     $("loader").hidden = false;
     $("loading-lcd").hidden = false;
+    $("loading-stages").hidden = false;
+    $("loading-stages").textContent = "";
     $("loading-failed").hidden = true;
+    $("loading-failed-msg").textContent = "that one didn't come together — try again later";
   }
 
   $("loading-back").addEventListener("click", function () {
@@ -341,142 +347,138 @@
     resetLoading();
 
     if (CFG.mock_mode) {
-      // Timed stage sequence (~7.5s), numbers from the fixture.
-      var pool = FIX.build_result.pool_size || 8000;
-      var stages = [
-        [0,    "resolving artist…"],
-        [1400, "digging through credits…"],
-        [3000, "candidate pool: " + fmtFull(pool) + " tracks"],
-        [4700, "scoring with jev…"],
-        [6300, "pressing the playlist…"]
-      ];
-      stages.forEach(function (s) {
-        loadTimers.push(setTimeout(function () { setLoadingStage(s[1]); }, s[0]));
+      // Timed stage sequence over the fixture's own stage names
+      // and timings, then the result.
+      var timings = FIX.build_result.stage_timings || {};
+      var stages = Object.keys(timings);
+      var at = 0;
+      setLoadingStage("resolving artist…");
+      stages.forEach(function (stage, i) {
+        if (stage === "done") return;
+        loadTimers.push(setTimeout(function () {
+          setLoadingStage(STAGE_LABELS[stage] || stage + "…");
+          var done = stages.slice(0, i + 1).filter(function (s) { return s !== "done"; });
+          $("loading-stages").textContent = done.map(function (s) {
+            return s + " " + timings[s].toFixed(1) + "s";
+          }).join("  ·  ");
+        }, at));
+        at += 1400;
       });
-      apiBuild(artist.id).then(function (result) {
+      apiBuild(artist).then(function (result) {
         pendingResult = result;
-        loadTimers.push(setTimeout(finishLoading, 7600));
+        loadTimers.push(setTimeout(finishLoading, at + 400));
       });
     } else {
       setLoadingStage("resolving artist…");
-      apiBuild(artist.id).then(function (result) {
+      apiBuild(artist).then(function (result) {
         pendingResult = result;
         finishLoading();
-      }).catch(function () { failLoading(); });
+      }).catch(function (err) { failLoading(err); });
     }
   }
 
   function pickArtist(artist) { startBuild(artist); }
 
   // ---------------------------------------------------------------- result
-  // Track slots: fixed positions/sizes (styles.css .slot-*). The
-  // mosaic always shows eight units, whatever the build size: the
-  // sampled ranks are the classic log spread (config log_ranks)
-  // for builds of 100+ tracks, and the same log-style spread scaled
-  // into the available range for smaller builds (sampledRanks).
-  // Tracks are assigned to slots in a mixed-up (non-rank) order.
-  // Each slot is a unit — artwork first, then all text below it:
-  // title in bold, artist in regular weight with a Spotify icon
-  // link. The artwork sits as a square inset inside the iTunes CD
-  // disc (the .disc treatment from Sam's Early-2000s iTunes
-  // design-system Space: silver radial-gradient disc, #98a2af
-  // rim); the disc frames the cover without cropping or covering
-  // it — per Sam's design and Spotify's artwork rules: art kept in
-  // its original form, units never overlap the artwork.
-  var CLASSIC_RANKS = [1, 5, 10, 20, 40, 60, 80, 100];
-  var SLOT_PERM = [2, 0, 4, 1, 7, 3, 6, 5]; // slot i takes sampled rank SLOT_PERM[i]
-  var SLOT_SIZES = [150, 185, 140, 165, 120, 150, 130, 145]; // px, loosely by relevance
-  var COVER_RATIO = 0.64; // square cover inset as a fraction of the disc
+  function scoreLine(scores) {
+    var parts = [
+      "score " + scores.final.toFixed(2),
+      "related " + scores.related.toFixed(2),
+      "new " + scores.new.toFixed(2),
+      "significance " + scores.significance.toFixed(2)
+    ];
+    if (scores.override) parts.push("popularity penalty waived — significant");
+    else if (scores.popularity_penalty > 0) {
+      parts.push("popularity −" + Math.round(scores.popularity_penalty * 100) + "%");
+    }
+    return parts.join(" · ");
+  }
 
-  // Eight distinct ranks, log-spread across 1..n. The classic
-  // spread is defined on 1..100; each classic rank's position in
-  // log space (ln(rank)/ln(100)) is re-exponentiated against
-  // ln(n), so a smaller build samples the same shape of spread
-  // inside its own range — always including rank 1 and rank n.
-  // (For n=20 this yields 1, 3, 4, 7, 11, 14, 17, 20.)
-  function sampledRanks(n) {
-    var classic = (CFG.log_ranks && CFG.log_ranks.length) ? CFG.log_ranks : CLASSIC_RANKS;
-    var top = classic[classic.length - 1];
-    if (n >= top) return classic.slice();
-    if (n <= classic.length) {
-      var all = [];
-      for (var k = 1; k <= n; k++) all.push(k);
-      return all;
-    }
-    var ranks = classic.map(function (r) {
-      return Math.max(1, Math.round(Math.pow(n, Math.log(r) / Math.log(top))));
-    });
-    // Rounding can collide at small n: nudge duplicates upward so
-    // the eight stay distinct, then pin the last rank to n.
-    for (var i = 1; i < ranks.length; i++) {
-      if (ranks[i] <= ranks[i - 1]) ranks[i] = ranks[i - 1] + 1;
-    }
-    ranks[ranks.length - 1] = n;
-    return ranks;
+  function tieLine(ties) {
+    if (!ties || !ties.length) return "";
+    var t = ties[0];
+    var types = (t.link_types || []).join(", ");
+    return "via " + t.person_name + (types ? " — " + types : "");
   }
 
   function renderResult(artist, result) {
-    $("hero-embed").src = "https://open.spotify.com/embed/playlist/" + result.playlist_id;
-    $("hero-link").href = result.playlist_url;
-
     var tracks = result.tracks || [];
-    var byRank = {};
-    tracks.forEach(function (t) { byRank[t.rank] = t; });
+    var seedName = (result.seed && result.seed.name) || artist.name;
+    $("result-lcd").textContent =
+      seedName.toLowerCase() + " is so niche · " + tracks.length + " tracks";
 
-    var mosaic = $("mosaic");
-    mosaic.innerHTML = "";
-    var ranks = sampledRanks(tracks.length || result.track_count || 0);
-    SLOT_PERM.forEach(function (ri, i) {
-      var t = byRank[ranks[ri]];
-      if (!t) return;
-      var tUrl = spotifyItemUrl("track", t);
-      var slot = document.createElement("div");
-      slot.className = "track-slot slot-" + i;
-      var size = SLOT_SIZES[i];
-      var cover = Math.round(size * COVER_RATIO);
-      slot.style.width = size + "px";
-      slot.innerHTML =
-        '<a class="track-art" target="_blank" rel="noopener">' +
-          '<span class="track-disc" style="width:' + size + "px;height:" + size + 'px">' +
-            '<span class="track-inset" style="width:' + cover + "px;height:" + cover + 'px"></span>' +
-            '<img class="track-cover" alt="" style="width:' + cover + "px;height:" + cover + 'px"></span></a>' +
-        '<span class="track-title"><b></b></span>' +
-        '<span class="track-meta"><span class="track-artist"></span>' +
-          '<a class="track-spotify" target="_blank" rel="noopener">' +
-            '<img src="assets/spotify-icon-white.png" alt="" width="24" height="24"></a></span>';
-      var titleEl = slot.querySelector(".track-title");
-      var titleB = slot.querySelector(".track-title b");
-      var artistEl = slot.querySelector(".track-artist");
-      titleB.textContent = t.title;
-      artistEl.textContent = t.artist;
-      // Full metadata stays viewable (title attr) even where the
-      // visible text wraps/clamps in a narrow slot.
-      titleEl.title = t.title;
-      artistEl.title = t.artist;
-      // No cover art: the disc keeps the same geometry — circle
-      // with a bare metal square inset — and the img stays hidden.
-      var coverImg = slot.querySelector(".track-cover");
-      if (t.image_url) coverImg.src = t.image_url;
-      else coverImg.hidden = true;
-      if (tUrl) {
-        slot.querySelector(".track-art").href = tUrl;
-        var iconLink = slot.querySelector(".track-spotify");
-        iconLink.href = tUrl;
-        iconLink.setAttribute("aria-label", t.title + " by " + t.artist + " on Spotify");
+    var list = $("track-list");
+    list.innerHTML = "";
+    tracks.forEach(function (t) {
+      var li = document.createElement("li");
+      li.className = "track-row";
+      var title = document.createElement("a");
+      title.className = "track-title";
+      title.href = t.spotify_url;
+      title.target = "_blank";
+      title.rel = "noopener";
+      title.textContent = t.title;
+      var artistSpan = document.createElement("span");
+      artistSpan.className = "track-artist";
+      artistSpan.textContent = t.artist;
+      var head = document.createElement("div");
+      head.appendChild(title);
+      head.appendChild(artistSpan);
+      var scores = document.createElement("div");
+      scores.className = "track-scores";
+      scores.textContent = scoreLine(t.scores);
+      var main = document.createElement("div");
+      main.className = "track-main";
+      main.appendChild(head);
+      main.appendChild(scores);
+      var ties = tieLine(t.ties);
+      if (ties) {
+        var tieEl = document.createElement("div");
+        tieEl.className = "track-ties";
+        tieEl.textContent = ties;
+        main.appendChild(tieEl);
       }
-      // The artwork itself is the Spotify link now, so the LCD
-      // interaction moves to the title / artist text.
-      var setLcd = function () {
-        $("result-lcd").textContent = t.title + " — " + t.artist;
-      };
-      titleEl.addEventListener("click", setLcd);
-      artistEl.addEventListener("click", setLcd);
-      mosaic.appendChild(slot);
+      var rank = document.createElement("span");
+      rank.className = "track-rank";
+      rank.textContent = t.rank;
+      li.appendChild(rank);
+      li.appendChild(main);
+      list.appendChild(li);
     });
 
-    $("result-lcd").textContent =
-      artist.name.toLowerCase() + " is so niche · " + result.track_count + " tracks";
+    currentResult = result;
   }
+
+  // ------------------------------------------------------------- sharing
+  // The shareable artefact is a text blob built here from the list
+  // on screen — nothing is stored server-side for sharing.
+  var currentResult = null;
+
+  function shareText(result) {
+    var seedName = (result.seed && result.seed.name) || "";
+    var lines = [seedName + " is so niche — a scored list from imsoniche", ""];
+    (result.tracks || []).forEach(function (t) {
+      lines.push(t.rank + ". " + t.title + " — " + t.artist);
+      lines.push("   " + t.spotify_url);
+    });
+    return lines.join("\n");
+  }
+
+  $("share-list").addEventListener("click", function () {
+    if (!currentResult) return;
+    var text = shareText(currentResult);
+    var btn = $("share-list");
+    function copied() {
+      var old = btn.textContent;
+      btn.textContent = "copied — paste it anywhere";
+      setTimeout(function () { btn.textContent = old; }, 2200);
+    }
+    if (navigator.share) {
+      navigator.share({ title: "imsoniche", text: text }).catch(function () {});
+    } else if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(copied, function () {});
+    }
+  });
 
   $("explore-another").addEventListener("click", function () {
     searchInput.value = "";
