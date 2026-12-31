@@ -1,10 +1,14 @@
 # imsoniche
 
+> **Branch note:** this branch is an operator/batch tool
+> (`tools/build_list.py`) plus list-UI experiments. The product
+> architecture is the list-mode backend described in the
+> `empathetic-wifi/playlist` repo.
+
 [imsoniche.com](https://imsoniche.com): pick a favourite artist, get a
 scored list of that artist's universe — `<artist> is so niche` —
 rendered on the page and shareable as text. **List mode: the app
-creates no Spotify playlist and runs no backend.** The old playlist
-backend (`empathetic-wifi/playlist`) is gone from this flow; the
+creates no Spotify playlist and runs no backend.** The
 build runs entirely in the page against public, keyless sources,
 plus an offline batch tool (`tools/build_list.py`) that runs the
 same pipeline with real Jev scoring.
@@ -54,8 +58,8 @@ no mock mode and no backend to point at.
 2. **Ties — MusicBrainz relationships.** Artist relations
    (band membership → bandmates, collaborations) and the seed's
    recording/work relationships (production, writing, performance,
-   technical credits; samples, covers, remixes) produce tie facts
-   in the original shape: one fact per person, roles and link types
+   technical credits; samples, covers, remixes) produce tie facts:
+   one fact per person, roles and link types
    kept, provenance as text. MusicBrainz etiquette is ~1 req/s and
    the service is slow/throttled from some networks, so this runs
    only in the loading (background) phase — never per keystroke.
@@ -70,10 +74,10 @@ no mock mode and no backend to point at.
    (`https://open.spotify.com/search/<query>`), and the artefact /
    row records which kind of link it got. (Measured Dec 2026:
    stats.fm resolved 85–96% of tracks to Spotify IDs across artist
-   strata; see the coverage notes in the repo history.)
+   strata.)
 4. **Popularity — arithmetic, pluggable source.** Track popularity,
    artist popularity and follower count combine into a novelty
-   penalty in [0, 0.7] with the original weights (0.5 / 0.3 / 0.2,
+   penalty in [0, 0.7] with weights (0.5 / 0.3 / 0.2,
    followers saturating at log10 ref 7.0). Each field resolves
    through a provider chain — stats.fm (which carries Spotify's
    own popularity/follower numbers) then Deezer (rank normalised
@@ -81,13 +85,13 @@ no mock mode and no backend to point at.
    returned HTTP 403 from some networks: an unreachable provider is
    skipped, a missing field is neutral, and the build never
    hard-depends on any single popularity source.
-5. **Scoring — Jev (TypeSafe System One), the original rubric.**
+5. **Scoring — Jev (TypeSafe System One).**
    Per candidate track, one state (seed, track, tie facts,
    independent-tie count, guidelines) and three Noul questions —
    `related`, `new`, `is_significant` — batched 25 tracks per call
    with per-track fallback. `final = (0.6·related + 0.4·new) ·
    (1 − penalty)`, and the popularity penalty is waived when
-   `is_significant ≥ 0.7`. Selection keeps the original mix
+   `is_significant ≥ 0.7`. Selection keeps the mix
    constraints (per-artist cap 10%, floors for writing / production
    / sample / cover ties).
 6. **The list.** The result view renders the ranked list: cover art
