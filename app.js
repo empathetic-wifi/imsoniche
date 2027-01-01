@@ -572,7 +572,7 @@
   }
 
   // ------------------------------------------------------------- sharing
-  // The shareable artefact is a text blob built here from the list
+  // The shareable artifact is a text blob built here from the list
   // on screen — nothing is stored server-side for sharing.
   var currentResult = null;
 
