@@ -1,7 +1,7 @@
 // imsoniche — app logic. Vanilla JS, no build step.
 //
 // Views: landing -> loading -> result, switched by showView().
-// Data: fixtures.js in mock mode, the list-mode backend in live
+// Data: fixtures.js in mock mode, the backend in live
 // mode (contracts in README.md). The flow is the backend's shape:
 // search returns artist candidates, the visitor picks one (the
 // pick is the identity decision), POST /lists starts the build,

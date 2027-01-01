@@ -38,9 +38,9 @@ window.IMSONICHE_CONFIG = {
   COLORS: COLORS,
   THEME: THEME,
 
-  // Base URL of the list-mode backend (empathetic-wifi/playlist):
+  // Base URL of the backend (empathetic-wifi/playlist):
   // GET /search, POST /lists, GET /lists/{job_id}. The value below
-  // is the deployed list-mode stack's ApiUrl output (execute-api
+  // is the deployed stack's ApiUrl output (execute-api
   // form; the stack was deployed without the optional custom
   // domain). See README.md, "Backend".
   api_base_url: "https://0b26yd9qre.execute-api.us-east-1.amazonaws.com",
