@@ -6,10 +6,11 @@ artist's musical universe — `<artist> is so niche` — rendered on
 the page. This repo is a thin client: it calls the backend, which returns the scored song list — rank, tie, score,
 and a Spotify URL per track — and the page renders that list.
 The list is shareable as a text blob via the system share sheet.
-The backend lives in the `empathetic-wifi/playlist` repo and is
-live: the deployed stack's API URL is the `api_base_url` in
-`config.js`, and this site calls it in live mode (see "Backend"
-below).
+The backend lives in the
+[`empathetic-wifi/playlist`](https://github.com/empathetic-wifi/playlist)
+repo and is live: the deployed stack's API URL is the
+`api_base_url` in `config.js`, and this site calls it in live
+mode (see "Backend" below).
 
 ## Stack
 
@@ -21,7 +22,7 @@ which earn a toolchain. Files are served as-is:
 | File          | What it is |
 | ------------- | ---------- |
 | `index.html`  | All three views (landing, loading, result) in one page |
-| `styles.css`  | All styling, including the config-driven panel colours |
+| `styles.css`  | All styling, including the config-driven panel colors |
 | `app.js`      | View state machine, picker, polling, list render, share |
 | `config.js`   | Runtime config: style kit, backend base URL, mock mode, recent picks |
 | `fixtures.js` | Mock-mode data, in the backend's payload shapes |
@@ -45,8 +46,8 @@ in mock mode only; live mode never requests it.
 
 ### Style kit: `COLORS` + `THEME`
 
-Panel colours are **config-driven**. `COLORS` is a frozen enum of the
-style-kit colours (the iPod-silhouette campaign palette; the hexes
+Panel colors are **config-driven**. `COLORS` is a frozen enum of the
+style-kit colors (the iPod-silhouette campaign palette; the hexes
 are tutorial approximations of the original palette, not
 Apple-published values) and is the only place panel hex values live.
 `THEME` maps each panel to a `COLORS` key:
@@ -130,7 +131,8 @@ actual playlists.
 
 ## Backend
 
-The backend lives in the `empathetic-wifi/playlist`
+The backend lives in the
+[`empathetic-wifi/playlist`](https://github.com/empathetic-wifi/playlist)
 repo. It does the server-side work described in "How the list is
 built" above — artist identity, ties, track resolution,
 popularity arithmetic, and Jev scoring — and returns the scored
@@ -165,7 +167,7 @@ five lines of the build's rolling `log`.
 
 ## Design notes
 
-- Skin: iPod silhouette campaign — flat saturated colour fields
+- Skin: iPod silhouette campaign — flat saturated color fields
   (config-driven, above), black dancer silhouettes with white
   earbud cord + white iPod, near-zero copy.
 - Early-iTunes components (brushed-metal search bar, gel button,
@@ -174,7 +176,7 @@ five lines of the build's rolling `log`.
   campaign's Helvetica poster type (`--font-b`).
 - The result is a ranked list: rank, title, artist, score
   breakdown, and the tie evidence per track, in the campaign's
-  type treatment on the result colour field.
+  type treatment on the result color field.
 - Spotify compliance (Developer Policy / Design Guidelines):
   Spotify metadata is always accompanied by the Spotify brand and
   a link back to the item on Spotify: full logo (black on the
@@ -188,9 +190,9 @@ five lines of the build's rolling `log`.
 MIT — see [LICENSE](LICENSE). Copyright (c) 2026 Samuel Stubbs and
 Empathetic Wifi Holdings, LLC.
 
-The licence covers this site's code only. The Spotify logos and
+The license covers this site's code only. The Spotify logos and
 icons in `assets/` are Spotify's brand assets, not covered by the
-MIT licence, and the imsoniche and Empathetic Wifi names are not
+MIT license, and the imsoniche and Empathetic Wifi names are not
 licensed as trademarks. Third-party services and data the site and
 its backend rely on (including Wikidata, MusicBrainz, Deezer, and
 stats.fm) remain subject to their own terms.

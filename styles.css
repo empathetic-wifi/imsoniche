@@ -1,6 +1,6 @@
 /* imsoniche — vanilla CSS, no build step.
  *
- * Panel colour fields are CONFIG-DRIVEN: app.js reads THEME/COLORS
+ * Panel color fields are CONFIG-DRIVEN: app.js reads THEME/COLORS
  * from config.js at boot and sets the --field-* / --accent-dropdown /
  * --note-mark custom properties on :root. No panel hex values live
  * in this file — re-skin by editing config.js only.
