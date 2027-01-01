@@ -109,13 +109,6 @@ All of the following runs server-side in the backend:
 - **Scoring:** Jev (TypeSafe) scores the tracks. The Jev API key
   is held server-side only; it is never sent to the page.
 
-## Getting the list as a playlist
-
-The page's output is the list itself, plus the per-track Spotify
-links. Playlists on Sam's own Spotify account are made through
-the Spotify connector — that is the standing arrangement for
-actual playlists.
-
 ## Backend
 
 The backend lives in the
