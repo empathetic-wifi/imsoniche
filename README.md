@@ -2,7 +2,7 @@
 
 Frontend for [imsoniche.com](https://imsoniche.com) — discover
 new tracks from your favorite artist's favorite artists. A
-visitor inputs an artist, picks from the candidates, and gets
+user inputs an artist, picks from the candidates, and gets
 a scored list of 20 tracks from that artist's musical
 universe, each linking to Spotify and shareable as a text
 blob via the system share sheet.

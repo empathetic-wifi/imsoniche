@@ -3,7 +3,7 @@
 // Views: landing -> loading -> result, switched by showView().
 // Data: fixtures.js in mock mode, the backend in live
 // mode (contracts in README.md). The flow is the backend's shape:
-// search returns artist candidates, the visitor picks one (the
+// search returns artist candidates, the user picks one (the
 // pick is the identity decision), POST /lists starts the build,
 // and GET /lists/{job_id} is polled every 500 ms — flat, per the
 // product spec — until the job is done. The result is the list
