@@ -8,9 +8,10 @@ backend, which returns the scored song list — rank, tie, score,
 and a Spotify URL per track — and the page renders that list.
 The list is shareable as a text blob via the system share sheet.
 imsoniche does not create playlists and uses no Spotify dev API.
-The backend lives in the `empathetic-wifi/playlist` repo; it is
-built but not yet deployed — there is no live list-mode backend
-API today (see "Backend" below).
+The backend lives in the `empathetic-wifi/playlist` repo and is
+live: the deployed stack's API URL is the `api_base_url` in
+`config.js`, and this site calls it in live mode (see "Backend"
+below).
 
 ## Stack
 
@@ -72,7 +73,7 @@ change one value in `THEME`** — no CSS or HTML change.
 
 | Key                        | Meaning |
 | -------------------------- | ------- |
-| `api_base_url`             | Base URL of the list-mode backend the frontend calls (backend in `empathetic-wifi/playlist`; built but not yet deployed — the value is replaced with the deployed stack's API URL at deploy time) |
+| `api_base_url`             | Base URL of the live list-mode backend the frontend calls (backend in `empathetic-wifi/playlist`): the deployed stack's execute-api URL, deployed without the optional custom domain |
 | `mock_mode`                | `true` = fixtures, `false` = calls the list-mode backend |
 | `recent_pick_playlist_ids` | Sam's four published 20-track `<artist> is so niche` playlists, rendered as landing embed cards |
 | `recent_pick_titles`       | Card titles for the recent picks, same order |
@@ -103,9 +104,14 @@ for sharing.
 
 All of the following runs server-side in the backend:
 
-- **Artist identity:** Wikidata and MusicBrainz, with candidate
-  disambiguation — a search returns candidates and the right one
-  is picked from them, never assumed to be the top hit.
+- **Artist identity:** search races two legs — Deezer
+  (discovery) and Wikidata (candidates netted to those carrying
+  a MusicBrainz or Spotify ID) — and the visitor picks from the
+  merged candidates, never the assumed top hit. A Deezer pick
+  carries no cross-source ID, so the build resolves it through
+  the merged Wikidata+MusicBrainz candidate search; when
+  same-name candidates tie, Jev judges which one the pick
+  means. MusicBrainz is not a search source.
 - **Ties:** MusicBrainz relationships supply the connections
   between artists (memberships, collaborations, credits, samples,
   covers); Wikidata converts the tied artists to Spotify IDs.
@@ -133,10 +139,17 @@ popularity arithmetic, and Jev scoring — and returns the scored
 song list (rank, tie, score, and a Spotify URL per track) that
 this frontend renders.
 
-The backend is built but not yet deployed: no live list-mode
-backend API exists today. When it deploys, `api_base_url` in
-`config.js` is set to its API URL. This frontend is a thin
+The backend is live. `api_base_url` in `config.js` points at
+the deployed stack's execute-api URL (the stack was deployed
+without its optional custom domain). This frontend is a thin
 client for that backend; it builds no list of its own.
+
+## Hosting
+
+The site is served from a private S3 bucket through CloudFront
+(the same bucket also serves playlist.empatheticwifi.com).
+Deploying is a sync of these files to the bucket plus a
+CloudFront invalidation; there is no build step to run first.
 
 ### Backend contract
 
@@ -144,12 +157,13 @@ client for that backend; it builds no list of its own.
 | ---- | -------- |
 | `GET /search?q=<name>` | `{candidates: [{name, qid, mbid, spotify_id, description, born, died, type}]}` — the ID-verified leg; the picker renders name + description + life dates as soon as it lands |
 | `GET /search/deezer?q=<name>` | `{candidates: [{name, deezer_id, nb_fan, nb_album}]}` — the discovery leg, fired in parallel; when it lands the picker re-renders merged (discovery order first; a same-name pair keeps the ID-verified row at the discovery position). A failed leg changes nothing |
-| `POST /lists` with the picked `{qid, mbid, spotify_id, name}` — or a discovery pick `{name, deezer_id, nb_fan}`, whose identity the backend resolves at build time | `202 {job_id}` |
-| `GET /lists/{job_id}` | While building: `{status, stage, stage_timings, stage_stats, seed, warnings}`. When done, also `{pool_size, tracks: [{rank, title, artist, spotify_url, link_kind, ids, ties, scores}]}`. When failed: `{status: "failed", error}` |
+| `POST /lists` with the picked `{qid, mbid, spotify_id, name}` — or a discovery pick `{name, deezer_id, nb_fan, nb_album}`, whose identity the backend resolves at build time | `202 {job_id}` |
+| `GET /lists/{job_id}` | While building: `{status, stage, stage_timings, stage_stats, seed, warnings, log}`. When done, also `{pool_size, tracks: [{rank, title, artist, spotify_url, link_kind, ids, ties, scores}]}`. When failed: `{status: "failed", error}` |
 
 The frontend polls `GET /lists/{job_id}` every 500 ms, flat.
-The loading view shows the current stage and each finished
-stage's elapsed seconds from `stage_timings`.
+The loading view shows the current stage, each finished
+stage's elapsed seconds from `stage_timings`, and the last
+five lines of the build's rolling `log`.
 
 ## Design notes
 
