@@ -1,16 +1,16 @@
 # imsoniche
 
-Frontend for [imsoniche.com](https://imsoniche.com): a visitor
-inputs an artist and gets a scored list of tracks from that
-artist's musical universe — `<artist> is so niche` — rendered on
-the page. This repo is a thin client: it calls the backend, which returns the scored song list — rank, tie, score,
-and a Spotify URL per track — and the page renders that list.
-The list is shareable as a text blob via the system share sheet.
-The backend lives in the
-[`empathetic-wifi/playlist`](https://github.com/empathetic-wifi/playlist)
-repo and is live: the deployed stack's API URL is the
-`api_base_url` in `config.js`, and this site calls it in live
-mode (see "Backend" below).
+Frontend for [imsoniche.com](https://imsoniche.com) — discover
+new tracks from your favorite artist's favorite artists. A
+visitor inputs an artist, picks from the candidates, and gets
+a scored list of 20 tracks from that artist's musical
+universe, each linking to Spotify and shareable as a text
+blob via the system share sheet.
+
+Backend:
+[`empathetic-wifi/playlist`](https://github.com/empathetic-wifi/playlist),
+live at the `api_base_url` in `config.js`. How the list is
+built is documented there.
 
 ## Stack
 
@@ -77,59 +77,15 @@ change one value in `THEME`** — no CSS or HTML change.
 | `recent_pick_playlist_ids` | Sam's four published 20-track `<artist> is so niche` playlists, rendered as landing embed cards |
 | `recent_pick_titles`       | Card titles for the recent picks, same order |
 
-## How the list is built
-
-The list is built server-side by the backend; the
-frontend sends the picked artist and renders what the backend
-returns. The result view is the ranked list itself: each track
-with its score breakdown and the tie evidence that put it there,
-linking out to Spotify. The list is shareable as a text blob the
-browser builds from the list on screen, sent via the system
-share sheet (clipboard fallback) — nothing is stored server-side
-for sharing.
-
-All of the following runs server-side in the backend:
-
-- **Artist identity:** search races two legs — Deezer
-  (discovery) and Wikidata (candidates netted to those carrying
-  a MusicBrainz or Spotify ID) — and the visitor picks from the
-  merged candidates, never the assumed top hit. A Deezer pick
-  carries no cross-source ID, so the build resolves it through
-  the merged Wikidata+MusicBrainz candidate search; when
-  same-name candidates tie, Jev judges which one the pick
-  means. MusicBrainz is not a search source.
-- **Ties:** MusicBrainz relationships supply the connections
-  between artists (memberships, collaborations, credits, samples,
-  covers); Wikidata converts the tied artists to Spotify IDs.
-- **Track resolution:** the stats.fm public API supplies the
-  tracks; where it has no Spotify ID for a track, the track's link
-  is a Spotify search URL instead.
-- **Popularity:** arithmetic, not judgment — stats.fm's figures,
-  with a missing figure treated as neutral.
-- **Scoring:** Jev (TypeSafe) scores the tracks. The Jev API key
-  is held server-side only; it is never sent to the page.
-
 ## Backend
 
-The backend lives in the
-[`empathetic-wifi/playlist`](https://github.com/empathetic-wifi/playlist)
-repo. It does the server-side work described in "How the list is
-built" above — artist identity, ties, track resolution,
-popularity arithmetic, and Jev scoring — and returns the scored
-song list (rank, tie, score, and a Spotify URL per track) that
-this frontend renders.
-
-The backend is live. `api_base_url` in `config.js` points at
-the deployed stack's execute-api URL (the stack was deployed
-without its optional custom domain). This frontend is a thin
-client for that backend; it builds no list of its own.
-
-## Hosting
-
-The site is served from a private S3 bucket through CloudFront
-(the same bucket also serves playlist.empatheticwifi.com).
-Deploying is a sync of these files to the bucket plus a
-CloudFront invalidation; there is no build step to run first.
+[`empathetic-wifi/playlist`](https://github.com/empathetic-wifi/playlist).
+`api_base_url` in `config.js` points at its deployed
+execute-api URL (the stack was deployed without its optional
+custom domain). This repo is a thin client: it sends the
+picked artist and renders what the backend returns — the
+ranked list, each track with its score breakdown and the tie
+evidence that put it there, linking to Spotify.
 
 ### Backend contract
 
@@ -144,6 +100,13 @@ The frontend polls `GET /lists/{job_id}` every 500 ms, flat.
 The loading view shows the current stage, each finished
 stage's elapsed seconds from `stage_timings`, and the last
 five lines of the build's rolling `log`.
+
+## Hosting
+
+The site is served from a private S3 bucket through CloudFront
+(the same bucket also serves playlist.empatheticwifi.com).
+Deploying is a sync of these files to the bucket plus a
+CloudFront invalidation; there is no build step to run first.
 
 ## Design notes
 
