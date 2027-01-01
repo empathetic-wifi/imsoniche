@@ -1,5 +1,5 @@
 // imsoniche — mock-mode fixtures, in the exact payload shapes the
-// list-mode backend returns (see README.md, "Backend contract").
+// backend returns (see README.md, "Backend contract").
 // Loaded only when config.js has mock_mode: true; live mode never
 // requests this file. Demo data: the candidates and the finished
 // list are illustrative, and track links are Spotify search URLs

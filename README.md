@@ -3,8 +3,7 @@
 Frontend for [imsoniche.com](https://imsoniche.com): a visitor
 inputs an artist and gets a scored list of tracks from that
 artist's musical universe — `<artist> is so niche` — rendered on
-the page. This repo is a thin client: it calls the list-mode
-backend, which returns the scored song list — rank, tie, score,
+the page. This repo is a thin client: it calls the backend, which returns the scored song list — rank, tie, score,
 and a Spotify URL per track — and the page renders that list.
 The list is shareable as a text blob via the system share sheet.
 The backend lives in the `empathetic-wifi/playlist` repo and is
@@ -36,7 +35,7 @@ python3 -m http.server 8000
 
 Mock mode ships off (`mock_mode: false` in `config.js`). The mock
 data (`fixtures.js`, in this repo) is shaped exactly like the
-payloads the list-mode backend returns. Flip `mock_mode` to
+payloads the backend returns. Flip `mock_mode` to
 `true` and the full flow — search "olivia", pick Olivia Dean,
 loading screen with stage timings, result list — runs on
 fixtures with no external calls. `index.html` loads `fixtures.js`
@@ -72,8 +71,8 @@ change one value in `THEME`** — no CSS or HTML change.
 
 | Key                        | Meaning |
 | -------------------------- | ------- |
-| `api_base_url`             | Base URL of the live list-mode backend the frontend calls (backend in `empathetic-wifi/playlist`): the deployed stack's execute-api URL, deployed without the optional custom domain |
-| `mock_mode`                | `true` = fixtures, `false` = calls the list-mode backend |
+| `api_base_url`             | Base URL of the live backend the frontend calls (backend in `empathetic-wifi/playlist`): the deployed stack's execute-api URL, deployed without the optional custom domain |
+| `mock_mode`                | `true` = fixtures, `false` = calls the backend |
 | `recent_pick_playlist_ids` | Sam's four published 20-track `<artist> is so niche` playlists, rendered as landing embed cards |
 | `recent_pick_titles`       | Card titles for the recent picks, same order |
 
@@ -92,7 +91,7 @@ iTunes' status area. Alternates, one class change away:
 
 ## How the list is built
 
-The list is built server-side by the list-mode backend; the
+The list is built server-side by the backend; the
 frontend sends the picked artist and renders what the backend
 returns. The result view is the ranked list itself: each track
 with its score breakdown and the tie evidence that put it there,
@@ -131,7 +130,7 @@ actual playlists.
 
 ## Backend
 
-The list-mode backend lives in the `empathetic-wifi/playlist`
+The backend lives in the `empathetic-wifi/playlist`
 repo. It does the server-side work described in "How the list is
 built" above — artist identity, ties, track resolution,
 popularity arithmetic, and Jev scoring — and returns the scored
