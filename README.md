@@ -77,19 +77,6 @@ change one value in `THEME`** — no CSS or HTML change.
 | `recent_pick_playlist_ids` | Sam's four published 20-track `<artist> is so niche` playlists, rendered as landing embed cards |
 | `recent_pick_titles`       | Card titles for the recent picks, same order |
 
-## Loading indicator
-
-The loading view's indicator is a swappable component (`#loader` in
-`index.html`). It ships as the **12-spoke grey LCD gear**
-(`loader--gear`): twelve spokes fading in sequence, the spinner from
-iTunes' status area. Alternates, one class change away:
-
-- `loader--barber` — indeterminate Aqua barber-pole bar (blue,
-  diagonal stripes flowing; deliberately no fake percentage).
-- `loader--determinate` — the same bar with a fill width driven by
-  the `--progress` custom property (0–1) if real progress ever
-  becomes available.
-
 ## How the list is built
 
 The list is built server-side by the backend; the

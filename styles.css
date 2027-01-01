@@ -310,7 +310,7 @@ body {
 }
 
 /* Picker placeholder for artists with no image: the note-mark SVG
-   takes the .picker__img box but not its grey backing disc. */
+   takes the .picker__img box but not its gray backing disc. */
 .picker__img--placeholder { background: none; }
 
 /* -------- loading indicator: swappable component --------
@@ -350,7 +350,7 @@ body {
   to   { background-position: 34px 0, 0 0; }
 }
 
-/* 12-spoke gear: grey spokes, opacity fading in sequence. */
+/* 12-spoke gear: gray spokes, opacity fading in sequence. */
 .gear {
   position: relative;
   width: 92px;
