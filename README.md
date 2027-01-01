@@ -7,7 +7,6 @@ the page. This repo is a thin client: it calls the list-mode
 backend, which returns the scored song list — rank, tie, score,
 and a Spotify URL per track — and the page renders that list.
 The list is shareable as a text blob via the system share sheet.
-imsoniche does not create playlists and uses no Spotify dev API.
 The backend lives in the `empathetic-wifi/playlist` repo and is
 live: the deployed stack's API URL is the `api_base_url` in
 `config.js`, and this site calls it in live mode (see "Backend"
@@ -125,10 +124,10 @@ All of the following runs server-side in the backend:
 
 ## Getting the list as a playlist
 
-imsoniche does not create playlists. Playlists on Sam's own
-Spotify account are made through the Spotify connector — that is
-the standing arrangement for actual playlists. The page's output
-is the list itself, plus the per-track Spotify links.
+The page's output is the list itself, plus the per-track Spotify
+links. Playlists on Sam's own Spotify account are made through
+the Spotify connector — that is the standing arrangement for
+actual playlists.
 
 ## Backend
 
