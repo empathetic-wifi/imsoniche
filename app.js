@@ -17,7 +17,7 @@
   var views = { landing: $("view-landing"), loading: $("view-loading"), result: $("view-result") };
 
   // ---------------------------------------------------------------- theme
-  // Panel colours are config-driven: COLORS is the only place panel
+  // Panel colors are config-driven: COLORS is the only place panel
   // hexes live; THEME maps panels -> COLORS keys; here we publish
   // them as CSS custom properties for styles.css to consume.
   function applyTheme() {

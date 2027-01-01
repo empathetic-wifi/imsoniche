@@ -4,10 +4,10 @@
 // below are read directly by app.js at load time.
 
 // ---------------------------------------------------------------------------
-// Style-kit colours.
+// Style-kit colors.
 //
-// This enum is the ONLY place hex values for panel colour fields live.
-// styles.css never hardcodes a panel colour: app.js reads THEME (below)
+// This enum is the ONLY place hex values for panel color fields live.
+// styles.css never hardcodes a panel color: app.js reads THEME (below)
 // at boot and sets CSS custom properties (--field-*) that the CSS
 // consumes. The campaign hexes are tutorial approximations of the
 // original iPod silhouette palette, not Apple-published values.
@@ -22,7 +22,7 @@ const COLORS = Object.freeze({
   BLACK:  "#111111"
 });
 
-// Panel -> colour assignments. To re-skin a panel, change its value to
+// Panel -> color assignments. To re-skin a panel, change its value to
 // another COLORS key here — no CSS or HTML change needed.
 const THEME = Object.freeze({
   landing_field:      "LIME",   // landing view background field
